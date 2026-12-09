@@ -25,14 +25,14 @@ export function StoreHeader({ settings, isDemoMode }: StoreHeaderProps) {
   return (
     <header className="sticky top-0 z-40 w-full backdrop-blur-md bg-ivory/94 border-b border-espresso/12">
       {settings.is_announcement_active && settings.announcement_text && (
-        <div className="bg-espresso text-ivory px-4 py-2 text-center text-xs sm:text-[13px] font-normal">
-          <span className="max-w-4xl mx-auto block truncate">
+        <div className="bg-espresso text-ivory px-3 sm:px-4 py-1.5 sm:py-2 text-center text-[11px] sm:text-[13px] font-normal leading-snug">
+          <span className="max-w-4xl mx-auto block sm:truncate">
             {settings.announcement_text}
           </span>
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-14 sm:min-h-16 py-2 flex items-center justify-between gap-2 sm:gap-3">
         <BrandLogo />
 
         <nav
@@ -55,12 +55,12 @@ export function StoreHeader({ settings, isDemoMode }: StoreHeaderProps) {
             href="#visit-store"
             className="inline-flex items-center gap-1.5 hover:text-espresso transition-colors py-1"
           >
-            <MapPin className="w-4 h-4" strokeWidth={1.5} />
+            <MapPin className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             <span>Mahavir Chowk store</span>
           </a>
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           {isDemoMode && (
             <span className="hidden lg:inline-block text-xs text-muted">
               Preview catalog
@@ -72,7 +72,7 @@ export function StoreHeader({ settings, isDemoMode }: StoreHeaderProps) {
             className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-cocoa hover:text-espresso hover:bg-sand transition-colors"
             title="Shop owner inventory portal"
           >
-            <ShieldCheck className="w-4 h-4" strokeWidth={1.5} />
+            <ShieldCheck className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             <span>Admin</span>
           </Link>
 
@@ -83,7 +83,7 @@ export function StoreHeader({ settings, isDemoMode }: StoreHeaderProps) {
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            icon={<MessageCircle className="w-4 h-4" strokeWidth={1.5} />}
+            icon={<MessageCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />}
           >
             <span className="hidden sm:inline">WhatsApp us</span>
             <span className="sm:hidden">WhatsApp</span>
@@ -95,12 +95,12 @@ export function StoreHeader({ settings, isDemoMode }: StoreHeaderProps) {
             onClick={() => setMobileMenuOpen((o) => !o)}
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileMenuOpen}
-            className="md:hidden w-10 h-10 rounded-lg border border-espresso/20 bg-card text-espresso flex items-center justify-center hover:bg-sand transition-colors"
+            className="md:hidden w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-lg border border-espresso/20 bg-card text-espresso flex items-center justify-center hover:bg-sand transition-colors"
           >
             {mobileMenuOpen ? (
-              <X className="w-4 h-4" strokeWidth={1.5} />
+              <X className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             ) : (
-              <Menu className="w-4 h-4" strokeWidth={1.5} />
+              <Menu className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             )}
           </button>
         </div>

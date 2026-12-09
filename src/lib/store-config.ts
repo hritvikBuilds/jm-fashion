@@ -6,8 +6,8 @@ export const SHOP_INFO = {
   secondaryPhone: "9212444046",
   whatsappDigits: "919810193082",
   addressLine1: "Main Mahavir Chowk, Bus Stand Road,",
-  addressLine2: "Gopal Nagar Gate No.3, Gurugram Haryana – 122001",
-  shortAddress: "Mahavir Chowk, Gopal Nagar Gate No.3, Gurugram",
+  addressLine2: "Gopal Nagar Gate\u00A0No.\u00A03, Gurugram, Haryana\u00A0–\u00A0122001",
+  shortAddress: "Mahavir Chowk, Gopal Nagar Gate\u00A0No.\u00A03, Gurugram",
   hours: "Open Daily · 10:30 AM – 9:30 PM",
   defaultGoogleMapsUrl:
     "https://maps.app.goo.gl/2BpTY6DcAgKTS9eL9?g_st=aw",

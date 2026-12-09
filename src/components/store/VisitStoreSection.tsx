@@ -136,7 +136,7 @@ export function VisitStoreSection({ settings }: VisitStoreSectionProps) {
                 </div>
               </div>
 
-              <div className="pt-2 flex flex-wrap gap-3">
+              <div className="pt-2 flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3">
                 <Button
                   label="Open in Google Maps"
                   variant="primary"
@@ -144,9 +144,9 @@ export function VisitStoreSection({ settings }: VisitStoreSectionProps) {
                   href={mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  icon={<MapPin className="w-4 h-4" strokeWidth={1.5} />}
+                  icon={<MapPin className="w-4 h-4 shrink-0" strokeWidth={1.5} />}
                   endContent={
-                    <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
                   }
                 />
 
@@ -157,7 +157,7 @@ export function VisitStoreSection({ settings }: VisitStoreSectionProps) {
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  icon={<MessageCircle className="w-4 h-4" strokeWidth={1.5} />}
+                  icon={<MessageCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />}
                 />
               </div>
             </div>
@@ -172,7 +172,7 @@ export function VisitStoreSection({ settings }: VisitStoreSectionProps) {
                   JM Fashion Clothing
                 </p>
                 <p className="text-xs text-cocoa">
-                  Men&apos;s and Women&apos;s Wear, Gopal Nagar Gate No. 3
+                  Men&apos;s and Women&apos;s Wear, Gopal Nagar Gate{"\u00A0"}No.{"\u00A0"}3
                 </p>
               </div>
             </div>

@@ -544,11 +544,7 @@ export function QuickAddForm({
         <div className="pt-4 border-t border-espresso/12 flex flex-col sm:flex-row gap-3">
           <div className="flex-1">
             <Button
-              label={
-                submitting
-                  ? "Saving"
-                  : "Save & add next item (keep category & ₹)"
-              }
+              label={submitting ? "Saving" : "Save & add next"}
               variant="secondary"
               size="lg"
               width="100%"
@@ -567,6 +563,9 @@ export function QuickAddForm({
             onClick={() => handleSave(false)}
           />
         </div>
+        <p className="text-xs text-muted">
+          &ldquo;Save &amp; add next&rdquo; keeps the same category and rate ready for the next bundle item.
+        </p>
       </div>
     </div>
   );

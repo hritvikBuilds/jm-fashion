@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { motion, useReducedMotion, type PanInfo } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { GarmentImage } from "@/components/GarmentImage";
 import { getInStockVariants, getTotalStock } from "@/lib/stock-utils";
@@ -26,6 +26,8 @@ export function Carousel3D({
   const [isHovered, setIsHovered] = useState(false);
   const [isCompactViewport, setIsCompactViewport] = useState(false);
   const [centerTilt, setCenterTilt] = useState({ rx: 0, ry: 0 });
+  const pointerSwipeStartX = useRef<number | null>(null);
+  const didSwipeRef = useRef(false);
   const prefersReducedMotion = useReducedMotion();
 
   const count = products.length;
@@ -72,13 +74,23 @@ export function Carousel3D({
     return () => window.clearInterval(timer);
   }, [autoplayActive, count]);
 
-  const handleDragEnd = (
-    _event: MouseEvent | TouchEvent | PointerEvent,
-    info: PanInfo
-  ) => {
-    if (info.offset.x < -35 || info.velocity.x < -240) {
+  const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    pointerSwipeStartX.current = e.clientX;
+    didSwipeRef.current = false;
+  };
+
+  const handleStagePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (pointerSwipeStartX.current === null) return;
+    const dx = e.clientX - pointerSwipeStartX.current;
+    pointerSwipeStartX.current = null;
+
+    if (Math.abs(dx) >= 12) {
+      didSwipeRef.current = true;
+    }
+
+    if (dx < -38) {
       goNext();
-    } else if (info.offset.x > 35 || info.velocity.x > 240) {
+    } else if (dx > 38) {
       goPrev();
     }
   };
@@ -115,10 +127,14 @@ export function Carousel3D({
       }}
     >
       {/* Enlarged 3D Perspective Stage */}
-      <motion.div
-        className="relative h-[440px] sm:h-[535px] flex items-center justify-center overflow-hidden touch-pan-y cursor-grab active:cursor-grabbing"
+      <div
+        className="relative h-[425px] sm:h-[535px] flex items-center justify-center overflow-hidden touch-pan-y cursor-grab active:cursor-grabbing"
         style={{ perspective: isCompactViewport ? 1150 : 1450 }}
-        onPanEnd={handleDragEnd}
+        onPointerDown={handleStagePointerDown}
+        onPointerUp={handleStagePointerUp}
+        onPointerCancel={() => {
+          pointerSwipeStartX.current = null;
+        }}
       >
         {products.map((product, index) => {
           let offset = index - safeIndex;
@@ -183,6 +199,10 @@ export function Carousel3D({
                 isCenter ? () => setCenterTilt({ rx: 0, ry: 0 }) : undefined
               }
               onClick={() => {
+                if (didSwipeRef.current) {
+                  didSwipeRef.current = false;
+                  return;
+                }
                 if (isCenter) {
                   onSelectProduct(product);
                 } else {
@@ -276,7 +296,7 @@ export function Carousel3D({
             </motion.div>
           );
         })}
-      </motion.div>
+      </div>
 
       {/* Automated Carousel Controls + Play/Pause (40px+ tap targets for mobile) */}
       {count > 1 && (
@@ -285,9 +305,9 @@ export function Carousel3D({
             type="button"
             onClick={goPrev}
             aria-label="Previous featured garment"
-            className="w-10 h-10 rounded-full border border-espresso/20 bg-card hover:bg-espresso hover:text-ivory hover:border-espresso text-espresso flex items-center justify-center transition-colors"
+            className="w-10 h-10 shrink-0 rounded-full border border-espresso/20 bg-card hover:bg-espresso hover:text-ivory hover:border-espresso text-espresso flex items-center justify-center transition-colors"
           >
-            <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
+            <ChevronLeft className="w-4 h-4 shrink-0" strokeWidth={1.5} />
           </button>
 
           <div className="flex items-center gap-1.5">
@@ -310,25 +330,25 @@ export function Carousel3D({
             type="button"
             onClick={goNext}
             aria-label="Next featured garment"
-            className="w-10 h-10 rounded-full border border-espresso/20 bg-card hover:bg-espresso hover:text-ivory hover:border-espresso text-espresso flex items-center justify-center transition-colors"
+            className="w-10 h-10 shrink-0 rounded-full border border-espresso/20 bg-card hover:bg-espresso hover:text-ivory hover:border-espresso text-espresso flex items-center justify-center transition-colors"
           >
-            <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+            <ChevronRight className="w-4 h-4 shrink-0" strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
             onClick={() => setIsPaused((p) => !p)}
             aria-label={isPaused ? "Resume auto showcase" : "Pause auto showcase"}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-espresso/20 bg-card hover:bg-sand text-xs font-medium text-espresso transition-colors tabular-nums"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 shrink-0 rounded-full border border-espresso/20 bg-card hover:bg-sand text-xs font-medium text-espresso transition-colors tabular-nums"
           >
             {isPaused ? (
               <>
-                <Play className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <Play className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
                 <span>Play</span>
               </>
             ) : (
               <>
-                <Pause className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <Pause className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
                 <span>{autoplayActive ? "Auto" : "Paused"}</span>
               </>
             )}

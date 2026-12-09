@@ -99,15 +99,15 @@ export function ProductModal({
           type="button"
           onClick={onClose}
           aria-label="Close product view"
-          className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-card border border-espresso/15 text-espresso flex items-center justify-center hover:bg-espresso hover:text-ivory transition-colors"
+          className="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-card border border-espresso/15 text-espresso flex items-center justify-center hover:bg-espresso hover:text-ivory transition-colors"
         >
-          <X className="w-4 h-4" strokeWidth={1.5} />
+          <X className="w-4 h-4 shrink-0" strokeWidth={1.5} />
         </button>
 
         <div className="grid grid-cols-1 md:grid-cols-2">
           {/* Image Gallery with Tap Zoom */}
-          <div className="bg-sand p-5 sm:p-6 flex flex-col gap-3">
-            <div className="relative aspect-[4/5] rounded-xl overflow-hidden bg-card border border-espresso/10">
+          <div className="bg-sand p-4 sm:p-6 flex flex-col gap-2.5 sm:gap-3">
+            <div className="relative aspect-[5/4] sm:aspect-[4/5] max-h-[240px] sm:max-h-none rounded-xl overflow-hidden bg-card border border-espresso/10">
               <GarmentImage
                 src={currentImg}
                 alt={product.name}
@@ -120,15 +120,15 @@ export function ProductModal({
               <button
                 type="button"
                 onClick={() => setZoomed((z) => !z)}
-                className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-espresso/88 text-ivory text-xs font-medium"
+                className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-espresso/88 text-ivory text-xs font-medium"
               >
                 {zoomed ? (
                   <>
-                    <ZoomOut className="w-3.5 h-3.5" strokeWidth={1.5} /> Reset
+                    <ZoomOut className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} /> Reset
                   </>
                 ) : (
                   <>
-                    <ZoomIn className="w-3.5 h-3.5" strokeWidth={1.5} /> Zoom fabric
+                    <ZoomIn className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} /> Zoom fabric
                   </>
                 )}
               </button>
@@ -163,9 +163,9 @@ export function ProductModal({
           </div>
 
           {/* Info & WhatsApp Reserve */}
-          <div className="p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div className="p-4 sm:p-8 flex flex-col justify-between gap-4 sm:gap-6">
             <div>
-              <div className="flex items-center justify-between gap-2 text-xs text-muted pr-8">
+              <div className="flex items-center justify-between gap-2 text-xs text-muted pr-8 sm:pr-8">
                 <span>
                   {product.gender === "men"
                     ? "Men's wear"
@@ -270,13 +270,15 @@ export function ProductModal({
               </div>
             </div>
 
-            <div className="sticky bottom-0 bg-ivory/96 backdrop-blur-xs pt-3 pb-3 -mx-6 px-6 border-t border-espresso/12 sm:static sm:bg-transparent sm:p-0 sm:m-0 sm:pt-4 flex flex-col gap-2.5">
+            <div className="sticky bottom-0 bg-ivory/96 backdrop-blur-xs pt-3 pb-3 -mx-4 px-4 border-t border-espresso/12 sm:static sm:bg-transparent sm:p-0 sm:m-0 sm:pt-4 flex flex-col gap-2.5">
               <div className="flex items-center gap-2 min-w-0">
                 <div className="flex-1 min-w-0">
                   <Button
                     label={
                       activeSize
-                        ? `Reserve ${activeSize} on WhatsApp`
+                        ? activeSize.length > 4
+                          ? `Reserve ${activeSize}`
+                          : `Reserve ${activeSize} on WhatsApp`
                         : "Ask on WhatsApp"
                     }
                     variant="primary"
@@ -286,7 +288,7 @@ export function ProductModal({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={handleWhatsAppClick}
-                    icon={<MessageCircle className="w-4 h-4" strokeWidth={1.5} />}
+                    icon={<MessageCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />}
                   />
                 </div>
 
@@ -298,9 +300,9 @@ export function ProductModal({
                   onClick={handleShare}
                   icon={
                     copiedShare ? (
-                      <Check className="w-4 h-4" strokeWidth={1.5} />
+                      <Check className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                     ) : (
-                      <Share2 className="w-4 h-4" strokeWidth={1.5} />
+                      <Share2 className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                     )
                   }
                 />

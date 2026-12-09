@@ -52,72 +52,72 @@ export function StorefrontClient({
         <StoreHeader settings={settings} isDemoMode={isDemoMode} />
 
         <main className="flex-1">
-          {/* Asymmetric Split Hero + Enlarged Garment Rail + Automated 3D Stage */}
+          {/* Mobile: Headline & CTAs -> 3D Carousel -> Rail | Desktop: Asymmetric 2-col split */}
           <section
             id="showcase-3d"
-            className="relative pt-6 sm:pt-10 pb-12 sm:pb-16"
+            className="relative pt-5 sm:pt-10 pb-10 sm:pb-16"
           >
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
-                {/* Left Column: Editorial Headline, Actions & Enlarged Interactive Rail */}
-                <div className="lg:col-span-5 min-w-0 space-y-5">
-                  <p className="text-xs sm:text-sm text-cocoa tabular-nums">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-x-8 lg:gap-y-5 items-center">
+                {/* Editorial Headline & Primary Actions */}
+                <div className="order-1 lg:col-span-5 lg:row-start-1 min-w-0 space-y-4 sm:space-y-5">
+                  <p className="text-xs sm:text-sm text-cocoa tabular-nums leading-relaxed">
                     {SHOP_INFO.shortAddress}, {totalLivePieces} pieces live on racks
                   </p>
 
-                  <h1 className="font-serif text-4xl sm:text-[46px] font-medium text-espresso leading-[1.06] break-words min-w-0">
+                  <h1 className="font-serif text-[32px] sm:text-[46px] font-medium text-espresso leading-[1.08] break-words min-w-0">
                     {settings.hero_heading}
                   </h1>
 
-                  <p className="text-base text-cocoa leading-relaxed max-w-prose">
+                  <p className="text-sm sm:text-base text-cocoa leading-relaxed max-w-prose">
                     {settings.hero_subtext}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
                     <Button
-                      label="Browse your size"
+                      label="Browse sizes"
                       variant="primary"
                       size="lg"
                       href="#live-catalog"
-                      endContent={<ArrowDown className="w-4 h-4" strokeWidth={1.5} />}
+                      endContent={<ArrowDown className="w-4 h-4 shrink-0" strokeWidth={1.5} />}
                     />
                     <Button
-                      label="Ask on WhatsApp"
+                      label="WhatsApp us"
                       variant="secondary"
                       size="lg"
                       href={whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      icon={<MessageCircle className="w-4 h-4" strokeWidth={1.5} />}
+                      icon={<MessageCircle className="w-4 h-4 shrink-0" strokeWidth={1.5} />}
                     />
-                  </div>
-
-                  {/* Enlarged Pointer-Reactive Isometric Garment Rail */}
-                  <div className="pt-5 border-t border-espresso/12">
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                      <GarmentRailFigure
-                        plateToken="var(--bg-ivory)"
-                        className="w-64 sm:w-72 mx-auto sm:mx-0 shrink-0"
-                      />
-                      <div className="text-xs sm:text-sm text-cocoa space-y-1 text-center sm:text-left">
-                        <p className="font-semibold text-espresso">
-                          Starting ₹299 across racks
-                        </p>
-                        <p>
-                          Tap or brush the hangers and tap anywhere on the cloth weave backdrop while exploring today&apos;s wholesale lots.
-                        </p>
-                      </div>
-                    </div>
                   </div>
                 </div>
 
-                {/* Right Column: Enlarged Automated 3D Coverflow Stage */}
-                <div className="lg:col-span-7 min-w-0">
+                {/* Enlarged Automated 3D Coverflow Stage */}
+                <div className="order-2 lg:col-span-7 lg:row-start-1 lg:row-span-2 min-w-0">
                   <Carousel3D
                     products={featured3DProducts}
                     onSelectProduct={setSelectedProduct}
                     isModalOpen={Boolean(selectedProduct)}
                   />
+                </div>
+
+                {/* Interactive Isometric Garment Rail (under CTAs on desktop, below 3D stage on mobile) */}
+                <div className="order-3 lg:col-span-5 lg:row-start-2 min-w-0 pt-4 border-t border-espresso/12">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4">
+                    <GarmentRailFigure
+                      plateToken="var(--bg-ivory)"
+                      className="w-56 sm:w-68 mx-auto sm:mx-0 shrink-0"
+                    />
+                    <div className="text-xs sm:text-sm text-cocoa space-y-1 text-center sm:text-left">
+                      <p className="font-semibold text-espresso">
+                        Starting ₹299 across racks
+                      </p>
+                      <p>
+                        Tap or brush the hangers and tap anywhere on the cloth weave backdrop while exploring today&apos;s wholesale lots.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

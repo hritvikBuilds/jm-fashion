@@ -189,20 +189,22 @@ export function AdminDashboardClient({
     <div className="min-h-screen bg-ivory">
       {/* Admin Header */}
       <header className="sticky top-0 z-30 bg-ivory/95 backdrop-blur-md border-b border-espresso/12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-14 sm:min-h-16 py-2 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <BrandLogo compact href="/admin" />
-            <Badge variant="neutral" label="Counter admin" />
+            <span className="hidden sm:inline-flex">
+              <Badge variant="neutral" label="Counter admin" />
+            </span>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <Button
-              label="Live store"
+              label="Store"
               variant="secondary"
               size="sm"
               href="/"
               target="_blank"
-              icon={<ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />}
+              icon={<ExternalLink className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />}
             />
 
             <Button
@@ -210,7 +212,7 @@ export function AdminDashboardClient({
               variant="primary"
               size="sm"
               href="/admin/add"
-              icon={<Plus className="w-4 h-4" strokeWidth={1.5} />}
+              icon={<Plus className="w-4 h-4 shrink-0" strokeWidth={1.5} />}
             />
 
             {!isDemoMode && (
@@ -220,7 +222,7 @@ export function AdminDashboardClient({
                   title={`Sign out (${userEmail ?? "admin"})`}
                   className="p-2 rounded-lg border border-espresso/20 text-cocoa hover:text-terracotta hover:bg-card transition-colors"
                 >
-                  <LogOut className="w-4 h-4" strokeWidth={1.5} />
+                  <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 </button>
               </form>
             )}
@@ -293,33 +295,35 @@ export function AdminDashboardClient({
 
         {/* Navigation Tabs + Search */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-espresso/12 pb-3">
-          <TabList
-            role="tablist"
-            value={tab}
-            onChange={(val) => setTab(val as AdminTab)}
-            size="sm"
-          >
-            <Tab
-              value="in-stock"
-              label="In stock counter"
-              panelId="admin-panel-in-stock"
-            />
-            <Tab
-              value="sold-out"
-              label="Sold out / hidden"
-              panelId="admin-panel-sold-out"
-            />
-            <Tab
-              value="featured-3d"
-              label="3D carousel picks"
-              panelId="admin-panel-featured-3d"
-            />
-            <Tab
-              value="settings"
-              label="Banner & contact"
-              panelId="admin-panel-settings"
-            />
-          </TabList>
+          <div className="w-full md:w-auto overflow-x-auto no-scrollbar">
+            <TabList
+              role="tablist"
+              value={tab}
+              onChange={(val) => setTab(val as AdminTab)}
+              size="sm"
+            >
+              <Tab
+                value="in-stock"
+                label="In stock"
+                panelId="admin-panel-in-stock"
+              />
+              <Tab
+                value="sold-out"
+                label="Sold out"
+                panelId="admin-panel-sold-out"
+              />
+              <Tab
+                value="featured-3d"
+                label="3D picks"
+                panelId="admin-panel-featured-3d"
+              />
+              <Tab
+                value="settings"
+                label="Settings"
+                panelId="admin-panel-settings"
+              />
+            </TabList>
+          </div>
 
           {tab !== "settings" && (
             <div className="w-full md:w-72">
