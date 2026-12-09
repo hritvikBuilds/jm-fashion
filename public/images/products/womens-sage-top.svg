@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" fill="none">
+  <defs>
+    <linearGradient id="bg6" x1="0" y1="0" x2="600" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAF4EE"/>
+      <stop offset="100%" stop-color="#ECE0D5"/>
+    </linearGradient>
+    <filter id="sh6" x="110" y="135" width="380" height="470" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#3D2516" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+  <rect width="600" height="760" fill="url(#bg6)"/>
+  <circle cx="300" cy="380" r="205" fill="#EADCD1" opacity="0.5"/>
+  <path d="M300 92c0-16 14-26 24-18 8 6 7 18-3 24l-21 12" stroke="#5E4332" stroke-width="5" stroke-linecap="round"/>
+  <path d="M300 112 L168 184 C160 189 163 202 173 202 H427 C437 202 440 189 432 184 Z" fill="#8C6246" stroke="#5E4332" stroke-width="3"/>
+  <g filter="url(#sh6)">
+    <!-- Peplum Top -->
+    <path d="M225 170 L146 218 L128 332 L182 340 L198 258 L194 372 L152 558 C235 580 365 580 448 558 L406 372 L402 258 L418 340 L472 332 L454 218 L375 170 L338 158 C324 196 276 196 262 158 Z" fill="#6F8C78"/>
+    <!-- Waist Gather & Pleat Lines -->
+    <rect x="193" y="366" width="214" height="14" rx="5" fill="#5A7562"/>
+    <path d="M232 380 L215 562 M268 380 L262 567 M300 380 V570 M332 380 L338 567 M368 380 L385 562" stroke="#4D6555" stroke-width="2" opacity="0.45"/>
+    <!-- Neckline Tie Detail -->
+    <path d="M262 158 C276 196 324 196 338 158" stroke="#FAF5F0" stroke-width="3" opacity="0.8"/>
+    <path d="M294 188 L280 232 M306 188 L320 232" stroke="#FAF5F0" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+  </g>
+</svg>

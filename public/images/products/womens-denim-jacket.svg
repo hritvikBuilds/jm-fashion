@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" fill="none">
+  <defs>
+    <linearGradient id="bg8" x1="0" y1="0" x2="600" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7F0E9"/>
+      <stop offset="100%" stop-color="#E8DACD"/>
+    </linearGradient>
+    <filter id="sh8" x="95" y="130" width="410" height="480" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#3D2516" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="600" height="760" fill="url(#bg8)"/>
+  <circle cx="300" cy="380" r="205" fill="#EADCD1" opacity="0.5"/>
+  <path d="M300 92c0-16 14-26 24-18 8 6 7 18-3 24l-21 12" stroke="#5E4332" stroke-width="5" stroke-linecap="round"/>
+  <path d="M300 112 L152 192 C143 197 146 210 157 210 H443 C454 210 457 197 448 192 Z" fill="#8C6246" stroke="#5E4332" stroke-width="3"/>
+  <g filter="url(#sh8)">
+    <!-- Cropped Denim Jacket -->
+    <path d="M214 170 L126 220 L102 425 L158 436 L182 292 L188 538 H412 L418 292 L442 436 L498 425 L474 220 L386 170 L342 158 C328 184 272 184 258 158 Z" fill="#6D94B8"/>
+    <!-- Seams & Placket -->
+    <path d="M254 162 L276 226 L298 196 Z" fill="#5A80A3" stroke="#C49A62" stroke-width="1.5"/>
+    <path d="M346 162 L324 226 L302 196 Z" fill="#5A80A3" stroke="#C49A62" stroke-width="1.5"/>
+    <rect x="292" y="196" width="16" height="342" fill="#6289AE" stroke="#C49A62" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <path d="M242 210 V538 M358 210 V538" stroke="#C49A62" stroke-width="1.6" stroke-dasharray="4 3"/>
+    <!-- Flap Chest Pockets -->
+    <rect x="215" y="265" width="60" height="58" rx="4" fill="#5E85AA" stroke="#C49A62" stroke-width="1.5"/>
+    <path d="M215 265 L245 288 L275 265 Z" fill="#52789C" stroke="#C49A62" stroke-width="1.2"/>
+    <rect x="325" y="265" width="60" height="58" rx="4" fill="#5E85AA" stroke="#C49A62" stroke-width="1.5"/>
+    <path d="M325 265 L355 288 L385 265 Z" fill="#52789C" stroke="#C49A62" stroke-width="1.2"/>
+    <!-- Brass Buttons -->
+    <circle cx="300" cy="232" r="4.5" fill="#C9A36B" stroke="#5E4332" stroke-width="1"/>
+    <circle cx="300" cy="302" r="4.5" fill="#C9A36B" stroke="#5E4332" stroke-width="1"/>
+    <circle cx="300" cy="372" r="4.5" fill="#C9A36B" stroke="#5E4332" stroke-width="1"/>
+    <circle cx="300" cy="442" r="4.5" fill="#C9A36B" stroke="#5E4332" stroke-width="1"/>
+    <circle cx="245" cy="280" r="3.5" fill="#C9A36B"/>
+    <circle cx="355" cy="280" r="3.5" fill="#C9A36B"/>
+    <!-- Hem Band -->
+    <rect x="188" y="514" width="224" height="24" fill="#5A80A3" stroke="#C49A62" stroke-width="1.4" stroke-dasharray="4 3"/>
+  </g>
+</svg>

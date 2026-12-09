@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" fill="none">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="600" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F6EFE8"/>
+      <stop offset="100%" stop-color="#E7D8C8"/>
+    </linearGradient>
+    <pattern id="denim" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M0 5L5 0" stroke="#6E92BA" stroke-width="0.6" opacity="0.32"/>
+    </pattern>
+    <filter id="sh3" x="130" y="120" width="340" height="580" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#3D2516" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="600" height="760" fill="url(#bg3)"/>
+  <circle cx="300" cy="400" r="215" fill="#EADCD1" opacity="0.45"/>
+  <!-- Jeans Silhouette -->
+  <g filter="url(#sh3)">
+    <path d="M192 140 H408 L428 285 L408 655 H322 L302 360 H298 L278 655 H192 L172 285 Z" fill="#32527B"/>
+    <path d="M192 140 H408 L428 285 L408 655 H322 L302 360 H298 L278 655 H192 L172 285 Z" fill="url(#denim)"/>
+    <!-- Waistband & Belt Loops -->
+    <rect x="190" y="140" width="220" height="30" rx="3" fill="#2A466B" stroke="#D19A58" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <circle cx="300" cy="155" r="5" fill="#C4A997" stroke="#5E4332" stroke-width="1.5"/>
+    <rect x="215" y="138" width="9" height="34" rx="2" fill="#253F61"/>
+    <rect x="260" y="138" width="9" height="34" rx="2" fill="#253F61"/>
+    <rect x="331" y="138" width="9" height="34" rx="2" fill="#253F61"/>
+    <rect x="376" y="138" width="9" height="34" rx="2" fill="#253F61"/>
+    <!-- Fly & Pockets -->
+    <path d="M300 170 V252 C300 264 285 270 285 270" stroke="#D19A58" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 3"/>
+    <path d="M188 182 C215 186 238 206 244 235" stroke="#D19A58" stroke-width="2" stroke-dasharray="4 3" fill="none"/>
+    <path d="M412 182 C385 186 362 206 356 235" stroke="#D19A58" stroke-width="2" stroke-dasharray="4 3" fill="none"/>
+    <!-- Subtle Whisker Wash -->
+    <ellipse cx="242" cy="395" rx="26" ry="85" fill="#5278A6" opacity="0.22"/>
+    <ellipse cx="358" cy="395" rx="26" ry="85" fill="#5278A6" opacity="0.22"/>
+    <!-- Hem Cuffs -->
+    <rect x="192" y="636" width="86" height="19" fill="#253F61" stroke="#D19A58" stroke-width="1.2" stroke-dasharray="3 3"/>
+    <rect x="322" y="636" width="86" height="19" fill="#253F61" stroke="#D19A58" stroke-width="1.2" stroke-dasharray="3 3"/>
+  </g>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" fill="none">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="600" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7F0E8"/>
+      <stop offset="100%" stop-color="#EBDFD2"/>
+    </linearGradient>
+    <pattern id="chambray" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M0 3h6M3 0v6" stroke="#36577D" stroke-width="0.6" opacity="0.22"/>
+    </pattern>
+    <filter id="sh1" x="80" y="130" width="440" height="560" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#3D2516" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+  <rect width="600" height="760" fill="url(#bg1)"/>
+  <circle cx="300" cy="390" r="210" fill="#EADCD1" opacity="0.5"/>
+  <!-- Wooden Hanger -->
+  <path d="M300 92c0-16 14-26 24-18 8 6 7 18-3 24l-21 12" stroke="#5E4332" stroke-width="5" stroke-linecap="round"/>
+  <path d="M300 112 L152 192 C143 197 146 210 157 210 H443 C454 210 457 197 448 192 Z" fill="#8C6246" stroke="#5E4332" stroke-width="3"/>
+  <!-- Shirt Body -->
+  <g filter="url(#sh1)">
+    <path d="M210 175 L125 225 L95 430 L152 442 L175 295 L182 628 C182 642 418 642 418 628 L425 295 L448 442 L505 430 L475 225 L390 175 L344 160 C330 185 270 185 256 160 Z" fill="#2E4C6E"/>
+    <path d="M210 175 L125 225 L95 430 L152 442 L175 295 L182 628 C182 642 418 642 418 628 L425 295 L448 442 L505 430 L475 225 L390 175 L344 160 C330 185 270 185 256 160 Z" fill="url(#chambray)"/>
+    <!-- Collar & Placket -->
+    <path d="M256 160 L300 205 L344 160 L328 150 L300 178 L272 150 Z" fill="#223B58" stroke="#1A2F47" stroke-width="2"/>
+    <path d="M254 162 L272 222 L298 196 Z" fill="#3B5D85" stroke="#1E3652" stroke-width="1.5"/>
+    <path d="M346 162 L328 222 L302 196 Z" fill="#3B5D85" stroke="#1E3652" stroke-width="1.5"/>
+    <rect x="293" y="205" width="14" height="430" fill="#274363" opacity="0.8"/>
+    <!-- Buttons -->
+    <circle cx="300" cy="235" r="3.5" fill="#F2E7DC"/>
+    <circle cx="300" cy="295" r="3.5" fill="#F2E7DC"/>
+    <circle cx="300" cy="355" r="3.5" fill="#F2E7DC"/>
+    <circle cx="300" cy="415" r="3.5" fill="#F2E7DC"/>
+    <circle cx="300" cy="475" r="3.5" fill="#F2E7DC"/>
+    <circle cx="300" cy="535" r="3.5" fill="#F2E7DC"/>
+    <circle cx="300" cy="595" r="3.5" fill="#F2E7DC"/>
+    <!-- Chest Pocket -->
+    <path d="M335 280 H392 V342 L363.5 356 L335 342 Z" fill="#274363" stroke="#E8DACB" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.85"/>
+    <!-- Cuffs -->
+    <path d="M100 404 L156 416 L152 442 L95 430 Z" fill="#223B58"/>
+    <path d="M500 404 L444 416 L448 442 L505 430 Z" fill="#223B58"/>
+  </g>
+</svg>

@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JM Fashion Clothing — Storefront, 3D Showcase & Live Inventory Portal
 
-## Getting Started
+Website and mobile-first counter inventory manager for **JM Fashion Clothing** (*Main Mahavir Chowk, Bus Stand Road, Gopal Nagar Gate No.3, Gurugram, Haryana – 122001*).
 
-First, run the development server:
+## Key Features
+- **Brand-Matched Editorial Storefront:** Built around the warm ivory (`#FAF5F0`) and deep espresso (`#3D2516`) palette from JM Fashion's visiting card.
+- **Interactive 3D Coverflow Carousel:** Smooth hardware-accelerated 3D product stage highlighting featured lots with live `₹` rates and available sizes.
+- **Size-First Wholesale-Lot Filtering:** Customers tap their exact size (`S`–`XXL`, `30`–`36`, `Free Size`) and budget (`Under ₹399`, `₹400 – ₹699`) to see only pieces physically sitting on the rack today.
+- **1-Tap WhatsApp Reserve (`9810193082`):** Pre-fills item name, SKU, selected size, and `₹` price for fast Gurugram walk-in holds or local delivery.
+- **Mobile-First Admin Portal (`/admin` & `/admin/add`):**
+  - Snap camera photos (auto-compressed to WebP in-browser to save Supabase storage).
+  - Tap only the sizes present in a wholesale bundle (`Save & Add Next Item` keeps Category & Price for rapid lot uploads).
+  - 1-tap `-1` / `+1` counter stock buttons per size.
+  - Private godown cost field stored in `product_costs` (protected by Supabase RLS so public visitors never see wholesale cost).
+  - Live announcement banner, hero text, WhatsApp number, and Google Maps link editor.
+
+---
+
+## Running Locally Right Now (Preview Mode)
+Even before connecting Supabase, the app runs out-of-the-box with a sample wholesale-lot catalog:
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
+Open [http://localhost:3000](http://localhost:3000) for the storefront, and [http://localhost:3000/admin](http://localhost:3000/admin) for the Admin Portal preview.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Connecting Your Free Supabase Project (₹0/month)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Create a Free Supabase Project:** Go to [supabase.com](https://supabase.com) and create a new project (select Mumbai / South Asia region for fastest speed in Gurugram).
+2. **Create the Shop Owner Login First:**
+   - Go to **Authentication → Users → Add User → Create new user** and create the owner's email and password.
+   - Disable public signups in **Authentication → Providers → Email** so anonymous visitors cannot register themselves.
+3. **Run Database Migration & Security Hardening:**
+   - Open **SQL Editor** in your Supabase Dashboard.
+   - Paste and run [`supabase/migrations/001_initial_schema.sql`](supabase/migrations/001_initial_schema.sql) (this automatically promotes your existing non-anonymous owner user into `public.admin_users` and configures strict RLS + 5 MB raster-only Storage limits).
+   - If you already ran `001_initial_schema.sql` earlier, run [`supabase/migrations/002_security_hardening.sql`](supabase/migrations/002_security_hardening.sql) once in SQL Editor.
+   - *(Optional)* Paste and run [`supabase/seed.sql`](supabase/seed.sql) if you want starter sample garments in your database.
+4. **Add Environment Variables:**
+   - Copy `.env.example` to `.env.local`:
+     ```bash
+     cp .env.example .env.local
+     ```
+   - Click **Connect** (top bar of your Supabase project) → **App Frameworks** → **Next.js** and copy the `.env.local` values shown there (both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` are supported).
+   - *(Optional extra lock)* Set `ADMIN_ALLOWED_EMAILS=owner@jmfashion.in` on your server/Vercel environment variables so only explicitly verified email addresses can enter `/admin`.
+   - Restart `npm run dev`.
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## Updating the Google Maps Link (Card QR)
+Either:
+- Log in to `/admin` → **Banner & Contact** tab → paste your exact Google Maps link and click **Update Live Store Settings**, **or**
+- Update `defaultGoogleMapsUrl` in `src/lib/store-config.ts`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Preventing Supabase Free-Tier 7-Day Pause (₹0)
+Supabase automatically pauses free projects if they receive zero database requests for 7 consecutive days. This repo includes a lightweight health endpoint at `/api/health`.
+- After deploying to Vercel, add a free monitor (e.g., UptimeRobot or a scheduled GitHub Action) hitting `https://your-domain.vercel.app/api/health` once every 3 days.

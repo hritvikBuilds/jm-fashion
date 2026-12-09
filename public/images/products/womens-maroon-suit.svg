@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" fill="none">
+  <defs>
+    <linearGradient id="bg4" x1="0" y1="0" x2="600" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAF3EE"/>
+      <stop offset="100%" stop-color="#EADBD0"/>
+    </linearGradient>
+    <filter id="sh4" x="100" y="120" width="400" height="585" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#3D2516" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="600" height="760" fill="url(#bg4)"/>
+  <circle cx="300" cy="400" r="220" fill="#EADCD1" opacity="0.45"/>
+  <!-- Hanger -->
+  <path d="M300 84c0-15 13-25 22-17 7 6 6 17-3 22l-19 11" stroke="#5E4332" stroke-width="5" stroke-linecap="round"/>
+  <path d="M300 104 L168 178 C160 183 163 196 173 196 H427 C437 196 440 183 432 178 Z" fill="#8C6246" stroke="#5E4332" stroke-width="3"/>
+  <g filter="url(#sh4)">
+    <!-- Cream Palazzo Pants beneath -->
+    <path d="M225 460 H375 L392 668 H320 L300 520 L280 668 H208 Z" fill="#F4EAE0" stroke="#D8C6B6" stroke-width="2"/>
+    <!-- Maroon Kurta -->
+    <path d="M224 162 L145 210 L118 390 L166 400 L192 275 L196 580 H404 L408 275 L434 400 L482 390 L455 210 L376 162 L338 152 C325 184 275 184 262 152 Z" fill="#7D2631"/>
+    <!-- Zari / Gota Detailing -->
+    <path d="M262 152 C275 184 325 184 338 152" stroke="#E5C79D" stroke-width="4"/>
+    <rect x="282" y="182" width="36" height="98" rx="4" fill="#631C25" stroke="#E5C79D" stroke-width="2"/>
+    <circle cx="300" cy="205" r="4" fill="#E5C79D"/>
+    <circle cx="300" cy="230" r="4" fill="#E5C79D"/>
+    <circle cx="300" cy="255" r="4" fill="#E5C79D"/>
+    <!-- Draped Printed Dupatta across shoulder -->
+    <path d="M205 170 L256 160 L405 565 L350 582 Z" fill="#F6ECE2" opacity="0.92"/>
+    <path d="M225 220 L248 214 M255 295 L278 289 M285 370 L308 364 M315 445 L338 439 M345 520 L368 514" stroke="#7D2631" stroke-width="3" opacity="0.5"/>
+    <path d="M350 582 L405 565" stroke="#E5C79D" stroke-width="5"/>
+  </g>
+</svg>

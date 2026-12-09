@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" fill="none">
+  <defs>
+    <linearGradient id="bg5" x1="0" y1="0" x2="600" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7F1EB"/>
+      <stop offset="100%" stop-color="#E9DED2"/>
+    </linearGradient>
+    <pattern id="linen" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M0 4h8M4 0v8" stroke="#6B7957" stroke-width="0.6" opacity="0.24"/>
+    </pattern>
+    <filter id="sh5" x="85" y="130" width="430" height="550" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#3D2516" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+  <rect width="600" height="760" fill="url(#bg5)"/>
+  <circle cx="300" cy="390" r="210" fill="#EADCD1" opacity="0.48"/>
+  <path d="M300 92c0-16 14-26 24-18 8 6 7 18-3 24l-21 12" stroke="#5E4332" stroke-width="5" stroke-linecap="round"/>
+  <path d="M300 112 L152 192 C143 197 146 210 157 210 H443 C454 210 457 197 448 192 Z" fill="#8C6246" stroke="#5E4332" stroke-width="3"/>
+  <g filter="url(#sh5)">
+    <path d="M210 175 L125 225 L98 425 L154 438 L176 295 L184 624 C184 638 416 638 416 624 L424 295 L446 438 L502 425 L475 225 L390 175 L342 162 C328 184 272 184 258 162 Z" fill="#596846"/>
+    <path d="M210 175 L125 225 L98 425 L154 438 L176 295 L184 624 C184 638 416 638 416 624 L424 295 L446 438 L502 425 L475 225 L390 175 L342 162 C328 184 272 184 258 162 Z" fill="url(#linen)"/>
+    <!-- Mandarin Collar -->
+    <path d="M258 158 C272 184 328 184 342 158 L346 178 C328 202 272 202 254 178 Z" fill="#465336" stroke="#37422A" stroke-width="1.5"/>
+    <rect x="292" y="192" width="16" height="190" rx="4" fill="#4C5A3B"/>
+    <circle cx="300" cy="218" r="3.8" fill="#E9DEC8"/>
+    <circle cx="300" cy="264" r="3.8" fill="#E9DEC8"/>
+    <circle cx="300" cy="310" r="3.8" fill="#E9DEC8"/>
+    <circle cx="300" cy="356" r="3.8" fill="#E9DEC8"/>
+    <!-- Pocket -->
+    <rect x="336" y="278" width="52" height="58" rx="4" fill="#4D5B3C" stroke="#E9DEC8" stroke-width="1" stroke-dasharray="3 3" opacity="0.65"/>
+  </g>
+</svg>

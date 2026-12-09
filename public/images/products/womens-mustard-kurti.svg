@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" fill="none">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="600" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAF3EA"/>
+      <stop offset="100%" stop-color="#EFE2D3"/>
+    </linearGradient>
+    <pattern id="floral" width="44" height="44" patternUnits="userSpaceOnUse">
+      <circle cx="14" cy="14" r="3.5" fill="#FAF5F0" opacity="0.55"/>
+      <circle cx="14" cy="14" r="1.4" fill="#A44A3F" opacity="0.7"/>
+      <circle cx="34" cy="30" r="2.8" fill="#FAF5F0" opacity="0.45"/>
+      <path d="M24 10c3 3 3 7 0 10-3-3-3-7 0-10z" fill="#6B4C38" opacity="0.22"/>
+    </pattern>
+    <filter id="sh2" x="110" y="130" width="380" height="580" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#3D2516" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+  <rect width="600" height="760" fill="url(#bg2)"/>
+  <circle cx="300" cy="400" r="220" fill="#EADCD1" opacity="0.45"/>
+  <!-- Hanger -->
+  <path d="M300 84c0-15 13-25 22-17 7 6 6 17-3 22l-19 11" stroke="#5E4332" stroke-width="5" stroke-linecap="round"/>
+  <path d="M300 104 L168 178 C160 183 163 196 173 196 H427 C437 196 440 183 432 178 Z" fill="#8C6246" stroke="#5E4332" stroke-width="3"/>
+  <!-- Kurti -->
+  <g filter="url(#sh2)">
+    <path d="M225 162 L145 212 L118 392 L166 402 L192 276 L186 655 H225 V545 H232 V655 H368 V545 H375 V655 H414 L408 276 L434 402 L482 392 L455 212 L375 162 L338 152 C326 186 274 186 262 152 Z" fill="#D49A35"/>
+    <path d="M225 162 L145 212 L118 392 L166 402 L192 276 L186 655 H225 V545 H232 V655 H368 V545 H375 V655 H414 L408 276 L434 402 L482 392 L455 212 L375 162 L338 152 C326 186 274 186 262 152 Z" fill="url(#floral)"/>
+    <!-- Embroidered Yoke -->
+    <path d="M262 152 C274 186 326 186 338 152 L348 160 C335 205 265 205 252 160 Z" fill="#A44A3F" opacity="0.9"/>
+    <rect x="275" y="185" width="50" height="122" rx="6" fill="#FAF5F0" opacity="0.88" stroke="#A44A3F" stroke-width="2"/>
+    <path d="M286 202 L300 218 L314 202 M286 232 L300 248 L314 232 M286 262 L300 278 L314 262" stroke="#A44A3F" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- Sleeve & Hem Borders -->
+    <path d="M122 372 L170 382 L166 402 L118 392 Z" fill="#FAF5F0" opacity="0.85"/>
+    <path d="M478 372 L430 382 L434 402 L482 392 Z" fill="#FAF5F0" opacity="0.85"/>
+    <rect x="232" y="636" width="136" height="19" fill="#FAF5F0" opacity="0.8"/>
+  </g>
+</svg>
