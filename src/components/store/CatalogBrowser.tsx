@@ -10,11 +10,13 @@ import {
 import { Switch } from "@astryxdesign/core/Switch";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import {
+  Loader2,
   MessageCircle,
   Ruler,
   Search,
   Shuffle,
   SlidersHorizontal,
+  Sparkles,
 } from "lucide-react";
 import { GarmentImage } from "@/components/GarmentImage";
 import { LotRiffleFigure } from "@/components/HairlineFigures";
@@ -22,6 +24,7 @@ import { TiltSurface } from "@/components/TiltSurface";
 import { getInStockVariants, getTotalStock } from "@/lib/stock-utils";
 import { buildWhatsAppReserveUrl, formatINR } from "@/lib/store-config";
 import type { GenderCategory, Product } from "@/lib/types";
+import type { StorefrontAiQueryPlan } from "@/lib/voice-parser";
 
 interface CatalogBrowserProps {
   products: Product[];
@@ -63,6 +66,9 @@ export function CatalogBrowser({
   const [inStockOnly, setInStockOnly] = useState<boolean>(true);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [isShuffling, setIsShuffling] = useState(false);
+  const [aiQuery, setAiQuery] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiNote, setAiNote] = useState<string | null>(null);
 
   const availableCategories = useMemo(() => {
     const set = new Set<string>();
@@ -148,6 +154,53 @@ export function CatalogBrowser({
     setSearchQuery("");
     setInStockOnly(true);
     setHighlightedId(null);
+    setAiNote(null);
+  };
+
+  const handleAiFinder = async (rawText?: string) => {
+    const q = (rawText ?? aiQuery).trim();
+    if (q.length < 2 || aiLoading) return;
+    if (rawText !== undefined) setAiQuery(rawText);
+
+    setAiLoading(true);
+    try {
+      const res = await fetch("/api/store/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: q }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok || !json.plan) {
+        setAiNote("Try describing size, category, or budget (e.g. \"Cotton shirt in L under ₹500\").");
+        return;
+      }
+
+      const plan = json.plan as StorefrontAiQueryPlan;
+      setInStockOnly(true);
+      setGenderFilter(plan.gender ?? "all");
+      setSelectedCategory(
+        plan.category && availableCategories.includes(plan.category)
+          ? plan.category
+          : "All"
+      );
+      setSelectedSize(
+        plan.size &&
+          SIZE_FILTER_OPTIONS.some(
+            (opt) => opt.toLowerCase() === plan.size!.toLowerCase()
+          )
+          ? (SIZE_FILTER_OPTIONS.find(
+              (opt) => opt.toLowerCase() === plan.size!.toLowerCase()
+            ) as string)
+          : "All"
+      );
+      setPriceBucket(plan.priceBucket ?? "all");
+      setSearchQuery(plan.searchQuery ?? "");
+      setAiNote(plan.assistantNote);
+    } catch {
+      setAiNote("Could not run AI finder right now — use size and budget filters below.");
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   // Interactive "Surprise pick" roulette across matching in-stock garments
@@ -204,6 +257,73 @@ export function CatalogBrowser({
             width="100%"
           />
         </div>
+      </div>
+
+      {/* AI Outfit Finder Bar */}
+      <div className="mt-5 rounded-2xl bg-card border border-espresso/14 p-3.5 sm:p-4 space-y-2.5">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleAiFinder();
+          }}
+          className="flex flex-col sm:flex-row sm:items-center gap-2.5"
+        >
+          <div className="flex items-center gap-2 text-xs font-semibold text-espresso shrink-0">
+            <Sparkles className="w-4 h-4 text-caramel shrink-0" strokeWidth={1.6} />
+            <span>Ask AI Outfit Finder</span>
+          </div>
+
+          <input
+            type="text"
+            value={aiQuery}
+            onChange={(e) => setAiQuery(e.target.value)}
+            placeholder="Try: Men cotton shirt L under 500 or women kurti..."
+            className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-ivory border border-espresso/18 text-xs sm:text-sm text-espresso"
+          />
+
+          <button
+            type="submit"
+            disabled={aiLoading || aiQuery.trim().length < 2}
+            className="px-3.5 py-2 rounded-xl bg-espresso text-ivory text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-espresso-hover disabled:opacity-50 shrink-0"
+          >
+            {aiLoading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            ) : (
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>{aiLoading ? "Finding..." : "Match racks"}</span>
+          </button>
+        </form>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            "Men cotton shirt under 500",
+            "Women kurti size L",
+            "Stretch jeans waist 32",
+          ].map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => void handleAiFinder(preset)}
+              className="px-2.5 py-1 rounded-full bg-sand/80 hover:bg-blush border border-espresso/12 text-[11px] text-cocoa hover:text-espresso transition-colors"
+            >
+              {preset}
+            </button>
+          ))}
+        </div>
+
+        {aiNote && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-ivory border border-espresso/12 px-3 py-2 text-xs text-espresso">
+            <span className="min-w-0 flex-1">{aiNote}</span>
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="text-[11px] font-semibold text-caramel underline underline-offset-2 shrink-0"
+            >
+              Reset
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Filter Shelf + Interactive Hairline Lot Riffle Explorer */}

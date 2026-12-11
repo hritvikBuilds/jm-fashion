@@ -311,7 +311,7 @@ export function ProductModal({
               <div className="flex items-center gap-2 text-xs text-cocoa">
                 <MapPin className="w-4 h-4 shrink-0 text-muted" strokeWidth={1.5} />
                 <span>
-                  Try and pick up at {SHOP_INFO.shortAddress}, or request local Gurugram delivery.
+                  Visit, try sizes, and pick up directly at {SHOP_INFO.shortAddress}.
                 </span>
               </div>
             </div>

@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
@@ -37,10 +38,12 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { GarmentImage } from "@/components/GarmentImage";
 import { FieldMonitorHint } from "@/components/admin/FieldMonitorHint";
 import { ProductEditModal } from "@/components/admin/ProductEditModal";
+import { VoiceCommandBar } from "@/components/admin/VoiceCommandBar";
 import { useWritingMonitor } from "@/hooks/useWritingMonitor";
 import { getTotalStock } from "@/lib/stock-utils";
 import { formatINR } from "@/lib/store-config";
 import type { Product, StoreSettings } from "@/lib/types";
+import type { VoiceCommandAction } from "@/lib/voice-parser";
 
 interface AdminDashboardClientProps {
   initialProducts: Product[];
@@ -57,6 +60,7 @@ export function AdminDashboardClient({
   isDemoMode,
   userEmail,
 }: AdminDashboardClientProps) {
+  const router = useRouter();
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [settings, setSettings] = useState<StoreSettings>(initialSettings);
   const [tab, setTab] = useState<AdminTab>("in-stock");
@@ -71,10 +75,10 @@ export function AdminDashboardClient({
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const showToast = (msg: string) => {
+  const showToast = useCallback((msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast(null), 2800);
-  };
+  }, []);
 
   const stats = useMemo(() => {
     let totalPieces = 0;
@@ -134,33 +138,32 @@ export function AdminDashboardClient({
     });
   }, [products, tab, search]);
 
-  const handleStockDelta = async (
-    productId: string,
-    variantId: string,
-    delta: number
-  ) => {
-    setProducts((prev) =>
-      prev.map((p) =>
-        p.id === productId
-          ? {
-              ...p,
-              variants: p.variants.map((v) =>
-                v.id === variantId
-                  ? { ...v, stock_qty: Math.max(0, v.stock_qty + delta) }
-                  : v
-              ),
-            }
-          : p
-      )
-    );
+  const handleStockDelta = useCallback(
+    async (productId: string, variantId: string, delta: number) => {
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.id === productId
+            ? {
+                ...p,
+                variants: p.variants.map((v) =>
+                  v.id === variantId
+                    ? { ...v, stock_qty: Math.max(0, v.stock_qty + delta) }
+                    : v
+                ),
+              }
+            : p
+        )
+      );
 
-    const res = await adjustVariantStockAction(variantId, delta);
-    if (!res.ok) {
-      showToast(res.error || "Could not update stock");
-    } else if (res.isDemo) {
-      showToast("Preview updated locally (connect Supabase to persist)");
-    }
-  };
+      const res = await adjustVariantStockAction(variantId, delta);
+      if (!res.ok) {
+        showToast(res.error || "Could not update stock");
+      } else if (res.isDemo) {
+        showToast("Preview updated locally (connect Supabase to persist)");
+      }
+    },
+    [showToast]
+  );
 
   const handleToggleFlag = async (
     productId: string,
@@ -235,6 +238,101 @@ export function AdminDashboardClient({
         : {},
     onApplyUpdates: applySettingsTextUpdates,
   });
+
+  const inventorySummary = useMemo(
+    () =>
+      products.slice(0, 60).map((p) => ({
+        sku: p.sku,
+        name: p.name,
+        sizes: p.variants.map((v) => v.size_label),
+      })),
+    [products]
+  );
+
+  const handleDashboardVoiceAction = useCallback(
+    (action: VoiceCommandAction) => {
+      if (action.intent === "switch_tab" && action.tab) {
+        setTab(action.tab);
+        showToast(action.assistantReply);
+        return;
+      }
+
+      if (action.intent === "search_inventory") {
+        if (tab === "settings") setTab("in-stock");
+        setSearch(action.searchQuery || "");
+        showToast(action.assistantReply);
+        return;
+      }
+
+      if (action.intent === "open_add_with_draft") {
+        try {
+          if (action.formUpdates && Object.keys(action.formUpdates).length > 0) {
+            window.sessionStorage.setItem(
+              "jm_admin_voice_draft",
+              JSON.stringify(action.formUpdates)
+            );
+          }
+        } catch {
+          // Ignore storage unavailability
+        }
+        router.push("/admin/add");
+        return;
+      }
+
+      if (action.intent === "update_settings" && action.settingsUpdates) {
+        setTab("settings");
+        setSettings((prev) => ({
+          ...prev,
+          ...(action.settingsUpdates?.announcement_text !== undefined
+            ? { announcement_text: action.settingsUpdates.announcement_text }
+            : {}),
+          ...(action.settingsUpdates?.hero_heading !== undefined
+            ? { hero_heading: action.settingsUpdates.hero_heading }
+            : {}),
+          ...(action.settingsUpdates?.hero_subtext !== undefined
+            ? { hero_subtext: action.settingsUpdates.hero_subtext }
+            : {}),
+        }));
+        showToast(action.assistantReply);
+        return;
+      }
+
+      if (action.intent === "adjust_stock" && action.stockAdjustment) {
+        const { targetQuery, sizeLabel, delta } = action.stockAdjustment;
+        const needle = targetQuery.trim().toLowerCase();
+        const matchProduct =
+          products.find((p) => p.sku.toLowerCase() === needle) ||
+          products.find(
+            (p) =>
+              p.name.toLowerCase().includes(needle) ||
+              p.sku.toLowerCase().includes(needle)
+          );
+
+        if (!matchProduct) {
+          showToast(`No garment matched "${targetQuery}" for stock change.`);
+          return;
+        }
+
+        const variant =
+          (sizeLabel
+            ? matchProduct.variants.find(
+                (v) => v.size_label.toLowerCase() === sizeLabel.toLowerCase()
+              )
+            : undefined) || matchProduct.variants[0];
+
+        if (!variant) {
+          showToast(`No matching size rack found for ${matchProduct.sku}.`);
+          return;
+        }
+
+        void handleStockDelta(matchProduct.id, variant.id, delta);
+        showToast(
+          `${delta > 0 ? "+" : ""}${delta} ${variant.size_label} for ${matchProduct.sku}`
+        );
+      }
+    },
+    [handleStockDelta, products, router, showToast, tab]
+  );
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -369,6 +467,19 @@ export function AdminDashboardClient({
             </span>
           </div>
         </div>
+
+        <VoiceCommandBar
+          targetScreen="dashboard"
+          compact
+          title="Counter Voice Control (Speak to Gemini AI)"
+          examples={[
+            "Add cotton shirt 499 M 3 L 2",
+            "Show sold out",
+            "Search kurti",
+          ]}
+          inventorySummary={inventorySummary}
+          onAction={handleDashboardVoiceAction}
+        />
 
         {/* Navigation Tabs + Search */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-espresso/12 pb-3">

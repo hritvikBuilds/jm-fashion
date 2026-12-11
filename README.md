@@ -6,7 +6,7 @@ Website and mobile-first counter inventory manager for **JM Fashion Clothing** (
 - **Brand-Matched Editorial Storefront:** Built around the warm ivory (`#FAF5F0`) and deep espresso (`#3D2516`) palette from JM Fashion's visiting card.
 - **Interactive 3D Coverflow Carousel:** Smooth hardware-accelerated 3D product stage highlighting featured lots with live `₹` rates and available sizes.
 - **Size-First Wholesale-Lot Filtering:** Customers tap their exact size (`S`–`XXL`, `30`–`36`, `Free Size`) and budget (`Under ₹399`, `₹400 – ₹699`) to see only pieces physically sitting on the rack today.
-- **1-Tap WhatsApp Reserve (`9810193082`):** Pre-fills item name, SKU, selected size, and `₹` price for fast Gurugram walk-in holds or local delivery.
+- **1-Tap WhatsApp Reserve (`9810193082`):** Pre-fills item name, SKU, selected size, and `₹` price for fast Gurugram walk-in holds and in-store pickup.
 - **Mobile-First Admin Portal (`/admin` & `/admin/add`):**
   - Snap camera photos or pick gallery images (auto-compressed to WebP in-browser to save Supabase storage).
   - Tap only the sizes present in a wholesale bundle (`Save & add next` keeps Category & Price for rapid lot uploads) and edit any existing product via `Edit`.

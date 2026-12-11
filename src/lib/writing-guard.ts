@@ -426,7 +426,7 @@ export function buildFallbackDescriptionSuggestions(params: {
     descriptions: [
       {
         label: "Crisp & Clear",
-        text: `Comfortable ${fabric.toLowerCase()} ${genderLabel} ${itemNoun}${colorPhrase}.${promptClause} ${sizeText} Reserve on WhatsApp for Main Mahavir Chowk pickup or local Gurugram delivery.`,
+        text: `Comfortable ${fabric.toLowerCase()} ${genderLabel} ${itemNoun}${colorPhrase}.${promptClause} ${sizeText} Message on WhatsApp to hold your size for walk-in trial and pickup at Main Mahavir Chowk.`,
       },
       {
         label: "Value Highlight",

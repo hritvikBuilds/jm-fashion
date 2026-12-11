@@ -30,8 +30,8 @@ export function VisitStoreSection({ settings }: VisitStoreSectionProps) {
     },
     {
       num: "03",
-      title: "Try at Main Mahavir Chowk or get local delivery",
-      body: "Walk in to check fabric and fit before paying, or request same-day Gurugram delivery via UPI.",
+      title: "Visit, try & pick up at Main Mahavir Chowk",
+      body: "Walk into our Gurugram counter to feel the fabric, check your fit, and pay directly in-store.",
     },
   ];
 

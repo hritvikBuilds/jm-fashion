@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Switch } from "@astryxdesign/core/Switch";
@@ -9,7 +9,10 @@ import {
   Bot,
   Camera,
   Check,
+  Copy,
+  KeyRound,
   Loader2,
+  MessageSquareText,
   RotateCcw,
   Sparkles,
   SpellCheck,
@@ -38,6 +41,7 @@ interface AdminBotAssistantProps {
     gender: string;
     category: string;
     selling_price?: number;
+    mrp?: number | null;
     sizes: string[];
   };
 }
@@ -51,6 +55,11 @@ interface SuggestResult {
   colorSuggestion: string;
   badgeSuggestion: string;
   descriptions: Array<{ label: string; text: string }>;
+}
+
+interface PromoCaption {
+  label: string;
+  text: string;
 }
 
 const PROMPT_SHORTCUTS = [
@@ -69,11 +78,39 @@ export function AdminBotAssistant({
   images,
   context,
 }: AdminBotAssistantProps) {
-  const [suggestMode, setSuggestMode] = useState<null | "vision" | "prompt">(null);
+  const [suggestMode, setSuggestMode] = useState<null | "vision" | "prompt" | "promo">(null);
   const [botError, setBotError] = useState<string | null>(null);
   const [botNotice, setBotNotice] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<SuggestResult | null>(null);
   const [appliedDescIdx, setAppliedDescIdx] = useState<number | null>(null);
+  const [promoCaptions, setPromoCaptions] = useState<PromoCaption[] | null>(null);
+  const [copiedPromoIdx, setCopiedPromoIdx] = useState<number | null>(null);
+  const [aiStatus, setAiStatus] = useState<{
+    checked: boolean;
+    aiConfigured: boolean;
+    modelId: string | null;
+  }>({ checked: false, aiConfigured: false, modelId: null });
+  const [showKeyGuide, setShowKeyGuide] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/assistant")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!active || !json?.ok) return;
+        setAiStatus({
+          checked: true,
+          aiConfigured: Boolean(json.aiConfigured),
+          modelId: typeof json.modelId === "string" ? json.modelId : null,
+        });
+      })
+      .catch(() => {
+        if (active) setAiStatus((prev) => ({ ...prev, checked: true }));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const hasAnyActiveText = Boolean(
     fields.name.trim() ||
@@ -167,6 +204,53 @@ export function AdminBotAssistant({
     }
   };
 
+  const handleGeneratePromoCaptions = async () => {
+    setBotError(null);
+    setBotNotice(null);
+    setCopiedPromoIdx(null);
+    setSuggestMode("promo");
+    try {
+      const res = await fetch("/api/admin/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "promo_caption",
+          context: {
+            name: fields.name,
+            gender: context.gender,
+            category: context.category,
+            fabric: fields.fabric,
+            color: fields.color,
+            selling_price: context.selling_price,
+            mrp: context.mrp,
+            sizes: context.sizes,
+          },
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok || !Array.isArray(json.captions)) {
+        throw new Error(json.error || "Could not generate WhatsApp captions.");
+      }
+      setPromoCaptions(json.captions as PromoCaption[]);
+    } catch (err) {
+      setBotError(
+        err instanceof Error ? err.message : "Failed to generate WhatsApp broadcast post."
+      );
+    } finally {
+      setSuggestMode(null);
+    }
+  };
+
+  const handleCopyCaption = async (idx: number, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedPromoIdx(idx);
+      window.setTimeout(() => setCopiedPromoIdx(null), 2200);
+    } catch {
+      setBotNotice("Select and copy the caption text directly.");
+    }
+  };
+
   const activeBannerSuccess = botNotice || monitor.summaryNote;
   const issueCount = Math.max(monitor.allIssues.length, monitor.pendingFieldCount);
 
@@ -182,11 +266,30 @@ export function AdminBotAssistant({
             <Bot className="w-5 h-5 shrink-0" strokeWidth={1.6} />
           </div>
           <div className="min-w-0">
-            <h2 className="font-serif text-lg font-semibold text-espresso leading-tight">
-              JM Smart Listing Bot
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-serif text-lg font-semibold text-espresso leading-tight">
+                JM Smart Listing Bot
+              </h2>
+              {aiStatus.checked && (
+                aiStatus.aiConfigured ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900">
+                    <Sparkles className="w-3 h-3 shrink-0" />
+                    Gemini Live{aiStatus.modelId ? ` (${aiStatus.modelId})` : ""}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowKeyGuide((prev) => !prev)}
+                    className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+                  >
+                    <KeyRound className="w-3 h-3 shrink-0" />
+                    <span>Add free Gemini key</span>
+                  </button>
+                )
+              )}
+            </div>
             <p className="text-xs text-cocoa">
-              Monitors spelling &amp; grammar in every text box, auto-fixes with your permission, and writes descriptions from photos or prompts.
+              Monitors spelling &amp; grammar in every text box, inspects photos, and drafts walk-in store descriptions &amp; WhatsApp posts.
             </p>
           </div>
         </div>
@@ -200,6 +303,31 @@ export function AdminBotAssistant({
           />
         </div>
       </div>
+
+      {/* Free Gemini Key Setup Guide (Collapsible, Server-side only) */}
+      {showKeyGuide && !aiStatus.aiConfigured && (
+        <div className="rounded-xl border border-amber-300 bg-ivory p-3.5 text-xs text-espresso space-y-1.5">
+          <p className="font-semibold text-espresso">
+            Unlock free Gemini 2.5 Flash Vision, Speech &amp; Deep AI Copywriting:
+          </p>
+          <ol className="list-decimal list-inside space-y-1 text-cocoa">
+            <li>
+              Visit{" "}
+              <strong className="text-espresso">aistudio.google.com/apikey</strong>{" "}
+              and create a free API key.
+            </li>
+            <li>
+              Add{" "}
+              <code className="px-1.5 py-0.5 rounded bg-sand text-espresso">
+                GOOGLE_GENERATIVE_AI_API_KEY=your_key
+              </code>{" "}
+              in your Vercel Project Settings → Environment Variables (and{" "}
+              <code className="px-1 py-0.5 rounded bg-sand">.env.local</code> locally).
+            </li>
+            <li>Redeploy once — this badge automatically switches to <strong>Gemini Live</strong>.</li>
+          </ol>
+        </div>
+      )}
 
       {/* Real-time Multi-Field Spelling & Grammar Monitor Box */}
       <div className="rounded-xl bg-card border border-espresso/12 p-3 sm:p-3.5 space-y-2.5">
@@ -310,7 +438,7 @@ export function AdminBotAssistant({
       {activeBannerSuccess && <Banner status="success" title={activeBannerSuccess} />}
       {botError && <Banner status="error" title={botError} />}
 
-      {/* Description Generator from Uploaded Pictures or Admin Prompt */}
+      {/* Description & WhatsApp Broadcast Generator */}
       <div className="rounded-xl bg-card border border-espresso/12 p-3 sm:p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-end gap-2.5">
           <div className="flex-1 min-w-0">
@@ -346,7 +474,7 @@ export function AdminBotAssistant({
           ))}
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
           <Button
             label={
               suggestMode === "vision"
@@ -370,9 +498,19 @@ export function AdminBotAssistant({
             onClick={() => handleGenerateSuggestions("prompt")}
             icon={<Wand2 className="w-4 h-4 shrink-0" strokeWidth={1.6} />}
           />
+
+          <Button
+            label={suggestMode === "promo" ? "Drafting..." : "WhatsApp Status Post"}
+            variant="secondary"
+            size="md"
+            isLoading={suggestMode === "promo"}
+            isDisabled={suggestMode !== null}
+            onClick={handleGeneratePromoCaptions}
+            icon={<MessageSquareText className="w-4 h-4 shrink-0" strokeWidth={1.6} />}
+          />
         </div>
 
-        {/* Bot Suggestions Results */}
+        {/* Bot Description Suggestions Results */}
         {suggestions && (
           <div className="pt-3 border-t border-espresso/10 space-y-3">
             {suggestions.notice && (
@@ -449,6 +587,50 @@ export function AdminBotAssistant({
                   </div>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {/* Ready-to-Share WhatsApp Status & Group Broadcast Captions */}
+        {promoCaptions && (
+          <div className="pt-3 border-t border-espresso/10 space-y-2.5">
+            <p className="text-xs font-semibold text-espresso flex items-center gap-1.5">
+              <MessageSquareText className="w-3.5 h-3.5 text-caramel shrink-0" strokeWidth={1.6} />
+              <span>WhatsApp Broadcast / Status Captions (Walk-in counter pickup):</span>
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {promoCaptions.map((cap, idx) => (
+                <div
+                  key={cap.label + idx}
+                  className="rounded-xl border border-espresso/14 bg-ivory p-3 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-caramel uppercase tracking-wide">
+                      {cap.label}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyCaption(idx, cap.text)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-espresso text-ivory text-[11px] font-semibold hover:bg-espresso-hover"
+                    >
+                      {copiedPromoIdx === idx ? (
+                        <>
+                          <Check className="w-3 h-3 shrink-0" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3 shrink-0" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <p className="text-xs text-espresso whitespace-pre-line leading-relaxed">
+                    {cap.text}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         )}

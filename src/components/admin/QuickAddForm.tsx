@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -19,6 +19,7 @@ import {
   Minus,
   Plus,
   RotateCcw,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { createProductAction } from "@/app/admin/actions";
@@ -28,7 +29,9 @@ import {
   type BotWatchedFields,
 } from "@/components/admin/AdminBotAssistant";
 import { FieldMonitorHint } from "@/components/admin/FieldMonitorHint";
+import { VoiceCommandBar } from "@/components/admin/VoiceCommandBar";
 import { useWritingMonitor } from "@/hooks/useWritingMonitor";
+import { prepareImageDataUrlForBot } from "@/lib/admin-image-client";
 import { compressImageToWebP } from "@/lib/image-compress";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -44,6 +47,7 @@ import {
   MAX_COMPRESSED_IMAGE_BYTES,
   validateRasterImageFile,
 } from "@/lib/validation";
+import type { VoiceFormUpdates } from "@/lib/voice-parser";
 
 interface QuickAddFormProps {
   suggestedNextSku: string;
@@ -77,6 +81,7 @@ export function QuickAddForm({
 
   const [images, setImages] = useState<string[]>([]);
   const [uploadingImages, setUploadingImages] = useState(false);
+  const [autoFillingPhoto, setAutoFillingPhoto] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -187,6 +192,92 @@ export function QuickAddForm({
     const prefix = match[1];
     const num = parseInt(match[2], 10) + 1;
     return `${prefix}${num}`;
+  };
+
+  const applyRichFormUpdates = useCallback((updates: VoiceFormUpdates) => {
+    if (updates.name !== undefined) setName(updates.name);
+    if (updates.gender !== undefined) setGender(updates.gender);
+    if (updates.category !== undefined) setCategory(updates.category);
+    if (updates.fabric !== undefined) setFabric(updates.fabric);
+    if (updates.color !== undefined) setColor(updates.color);
+    if (updates.selling_price !== undefined) {
+      setSellingPrice(String(updates.selling_price));
+    }
+    if (updates.mrp !== undefined) {
+      setMrp(updates.mrp === null ? "" : String(updates.mrp));
+    }
+    if (updates.cost_price !== undefined) {
+      setCostPrice(updates.cost_price === null ? "" : String(updates.cost_price));
+    }
+    if (updates.badge_label !== undefined) setBadgeLabel(updates.badge_label);
+    if (updates.description !== undefined) setDescription(updates.description);
+    if (updates.is_featured_3d !== undefined) setIsFeatured3d(updates.is_featured_3d);
+    if (updates.sizes && updates.sizes.length > 0) {
+      const nextSizes: Record<string, number> = {};
+      for (const s of updates.sizes) {
+        if (s.stock_qty > 0) nextSizes[s.size_label] = s.stock_qty;
+      }
+      if (Object.keys(nextSizes).length > 0) {
+        setSizeQuantities(nextSizes);
+      }
+    }
+  }, []);
+
+  // Pick up spoken garment draft if owner navigated here via dashboard voice command
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem("jm_admin_voice_draft");
+      if (!raw) return;
+      window.sessionStorage.removeItem("jm_admin_voice_draft");
+      const parsed = JSON.parse(raw) as VoiceFormUpdates;
+      const timer = window.setTimeout(() => {
+        applyRichFormUpdates(parsed);
+        setStatusMessage("Pre-filled listing fields from your voice command.");
+      }, 0);
+      return () => window.clearTimeout(timer);
+    } catch {
+      // Ignore malformed draft
+    }
+  }, [applyRichFormUpdates]);
+
+  const handleAutoFillFromPhoto = async () => {
+    if (images.length === 0 || autoFillingPhoto) return;
+    setAutoFillingPhoto(true);
+    setErrorMessage(null);
+    setStatusMessage(null);
+    try {
+      const encoded: string[] = [];
+      for (const img of images.slice(0, 2)) {
+        const resImg = await prepareImageDataUrlForBot(img);
+        if (resImg) encoded.push(resImg);
+      }
+      const res = await fetch("/api/admin/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "autofill_from_photo",
+          images: encoded,
+          context: {
+            gender,
+            category,
+            selling_price: parseInt(sellingPrice, 10) || undefined,
+            sizes: Object.keys(sizeQuantities),
+          },
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok || !json.fields) {
+        throw new Error(json.error || "Could not inspect garment photo.");
+      }
+      applyRichFormUpdates(json.fields as VoiceFormUpdates);
+      setStatusMessage(json.notice || "Auto-filled garment details from photo.");
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Could not analyze photo right now."
+      );
+    } finally {
+      setAutoFillingPhoto(false);
+    }
   };
 
   const handleApplyBotFields = useCallback(
@@ -339,9 +430,21 @@ export function QuickAddForm({
             Quick add garment
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-cocoa">
-            Snap photo, tap sizes present in this bundle, let JM Smart Bot check spelling or suggest a description, and publish.
+            Snap photo, speak details into Gemini Voice, tap sizes present in this bundle, and publish.
           </p>
         </div>
+
+        <VoiceCommandBar
+          targetScreen="form"
+          title="Speak garment details (Voice → Auto-Fill)"
+          context={{ gender, category, fabric }}
+          onAction={(action) => {
+            if (action.formUpdates) {
+              applyRichFormUpdates(action.formUpdates);
+              setStatusMessage(action.assistantReply);
+            }
+          }}
+        />
 
         {statusMessage && <Banner status="success" title={statusMessage} />}
         {errorMessage && <Banner status="error" title={errorMessage} />}
@@ -381,31 +484,49 @@ export function QuickAddForm({
           </div>
 
           {images.length > 0 && (
-            <div className="flex flex-wrap gap-3 pt-1">
-              {images.map((url, idx) => (
-                <div
-                  key={url + idx}
-                  className="relative w-24 h-28 rounded-xl overflow-hidden border border-espresso/15 bg-sand"
-                >
-                  <GarmentImage
-                    src={url}
-                    alt={`Preview ${idx + 1}`}
-                    sizes="96px"
-                    allowBlob
-                    className="object-cover"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setImages((prev) => prev.filter((_, i) => i !== idx))
-                    }
-                    aria-label="Remove photo"
-                    className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-espresso/90 text-white flex items-center justify-center"
+            <div className="space-y-2.5 pt-1">
+              <div className="flex flex-wrap gap-3">
+                {images.map((url, idx) => (
+                  <div
+                    key={url + idx}
+                    className="relative w-24 h-28 rounded-xl overflow-hidden border border-espresso/15 bg-sand"
                   >
-                    <Trash2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
-                  </button>
-                </div>
-              ))}
+                    <GarmentImage
+                      src={url}
+                      alt={`Preview ${idx + 1}`}
+                      sizes="96px"
+                      allowBlob
+                      className="object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setImages((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      aria-label="Remove photo"
+                      className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-espresso/90 text-white flex items-center justify-center"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div>
+                <Button
+                  label={
+                    autoFillingPhoto
+                      ? "Inspecting photo..."
+                      : "AI Auto-fill listing from photo"
+                  }
+                  variant="secondary"
+                  size="sm"
+                  isLoading={autoFillingPhoto}
+                  isDisabled={uploadingImages || autoFillingPhoto}
+                  onClick={handleAutoFillFromPhoto}
+                  icon={<Sparkles className="w-4 h-4 shrink-0 text-caramel" strokeWidth={1.6} />}
+                />
+              </div>
             </div>
           )}
         </div>
@@ -671,6 +792,7 @@ export function QuickAddForm({
             gender,
             category,
             selling_price: !isNaN(sellNum) ? sellNum : undefined,
+            mrp: !isNaN(mrpNum) ? mrpNum : null,
             sizes: Object.keys(sizeQuantities),
           }}
         />
