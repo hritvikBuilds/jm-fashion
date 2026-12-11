@@ -12,13 +12,10 @@ import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
-import android.speech.RecognizerIntent;
 import android.text.InputType;
 import android.view.View;
 import android.webkit.CookieManager;
-import android.webkit.JavascriptInterface;
 import android.webkit.JsResult;
-import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -38,8 +35,6 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 
-import org.json.JSONObject;
-
 import java.io.File;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
@@ -56,8 +51,6 @@ public class MainActivity extends Activity {
 
     private static final int REQUEST_FILE_PICKER = 1001;
     private static final int REQUEST_CAMERA_PERMISSION = 1002;
-    private static final int REQUEST_AUDIO_PERMISSION = 1003;
-    private static final int REQUEST_SPEECH_INPUT = 1004;
 
     private WebView webView;
     private ProgressBar pageProgress;
@@ -65,7 +58,6 @@ public class MainActivity extends Activity {
     private TextView offlineDetailText;
 
     private ValueCallback<Uri[]> pendingFileCallback;
-    private PermissionRequest pendingPermissionRequest;
     private boolean pendingCaptureOnly;
     private Uri pendingCameraPhotoUri;
     private String activeBaseUrl = DEFAULT_BASE_URL;
@@ -132,9 +124,6 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         settings.setSupportZoom(false);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-
-        webView.addJavascriptInterface(new VoiceJsBridge(), "JMAdminVoice");
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -252,51 +241,6 @@ public class MainActivity extends Activity {
                 launchFileChooserIntent(pendingCaptureOnly, hasCameraPerm);
                 return true;
             }
-
-            @Override
-            public void onPermissionRequest(final PermissionRequest request) {
-                runOnUiThread(() -> {
-                    Uri origin = request.getOrigin();
-                    String baseHost = Uri.parse(activeBaseUrl).getHost();
-                    String originHost = origin != null ? origin.getHost() : null;
-                    if (baseHost == null || originHost == null || !originHost.equalsIgnoreCase(baseHost)) {
-                        request.deny();
-                        return;
-                    }
-
-                    boolean wantsAudio = false;
-                    for (String res : request.getResources()) {
-                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) {
-                            wantsAudio = true;
-                            break;
-                        }
-                    }
-
-                    if (!wantsAudio) {
-                        request.deny();
-                        return;
-                    }
-
-                    boolean hasAudioPerm = ContextCompat.checkSelfPermission(
-                            MainActivity.this,
-                            Manifest.permission.RECORD_AUDIO
-                    ) == PackageManager.PERMISSION_GRANTED;
-
-                    if (hasAudioPerm) {
-                        request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-                    } else {
-                        if (pendingPermissionRequest != null) {
-                            pendingPermissionRequest.deny();
-                        }
-                        pendingPermissionRequest = request;
-                        ActivityCompat.requestPermissions(
-                                MainActivity.this,
-                                new String[]{Manifest.permission.RECORD_AUDIO},
-                                REQUEST_AUDIO_PERMISSION
-                        );
-                    }
-                });
-            }
         });
     }
 
@@ -371,45 +315,12 @@ public class MainActivity extends Activity {
             if (pendingFileCallback != null) {
                 launchFileChooserIntent(pendingCaptureOnly && granted, granted);
             }
-        } else if (requestCode == REQUEST_AUDIO_PERMISSION) {
-            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
-            if (pendingPermissionRequest != null) {
-                if (granted) {
-                    pendingPermissionRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-                } else {
-                    pendingPermissionRequest.deny();
-                }
-                pendingPermissionRequest = null;
-            }
         }
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_SPEECH_INPUT) {
-            String spoken = "";
-            if (resultCode == RESULT_OK && data != null) {
-                ArrayList<String> matches = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-                if (matches != null && !matches.isEmpty() && matches.get(0) != null) {
-                    spoken = matches.get(0).trim();
-                }
-            }
-            if (!spoken.isEmpty()) {
-                String quoted = JSONObject.quote(spoken);
-                webView.evaluateJavascript(
-                        "window.dispatchEvent(new CustomEvent('jm-native-voice-result', { detail: " + quoted + " }));",
-                        null
-                );
-            } else {
-                webView.evaluateJavascript(
-                        "window.dispatchEvent(new CustomEvent('jm-native-voice-error'));",
-                        null
-                );
-            }
-            return;
-        }
-
         if (requestCode != REQUEST_FILE_PICKER) return;
 
         if (pendingFileCallback == null) {
@@ -530,32 +441,6 @@ public class MainActivity extends Activity {
             webView.goBack();
         } else {
             super.onBackPressed();
-        }
-    }
-
-    private class VoiceJsBridge {
-        @JavascriptInterface
-        public boolean startVoiceRecognition() {
-            runOnUiThread(() -> {
-                String currentUrl = webView.getUrl();
-                String baseHost = Uri.parse(activeBaseUrl).getHost();
-                String currentHost = currentUrl != null ? Uri.parse(currentUrl).getHost() : null;
-                if (baseHost == null || currentHost == null || !currentHost.equalsIgnoreCase(baseHost)) {
-                    webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('jm-native-voice-error'));", null);
-                    return;
-                }
-
-                Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN");
-                intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak garment or counter command");
-                try {
-                    startActivityForResult(intent, REQUEST_SPEECH_INPUT);
-                } catch (Exception e) {
-                    webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('jm-native-voice-error'));", null);
-                }
-            });
-            return true;
         }
     }
 }

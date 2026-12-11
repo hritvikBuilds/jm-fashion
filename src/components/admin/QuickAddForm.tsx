@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -29,9 +29,9 @@ import {
   type BotWatchedFields,
 } from "@/components/admin/AdminBotAssistant";
 import { FieldMonitorHint } from "@/components/admin/FieldMonitorHint";
-import { VoiceCommandBar } from "@/components/admin/VoiceCommandBar";
 import { useWritingMonitor } from "@/hooks/useWritingMonitor";
 import { prepareImageDataUrlForBot } from "@/lib/admin-image-client";
+import type { ListingAutoFillFields } from "@/lib/ai-helpers";
 import { compressImageToWebP } from "@/lib/image-compress";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -47,7 +47,6 @@ import {
   MAX_COMPRESSED_IMAGE_BYTES,
   validateRasterImageFile,
 } from "@/lib/validation";
-import type { VoiceFormUpdates } from "@/lib/voice-parser";
 
 interface QuickAddFormProps {
   suggestedNextSku: string;
@@ -194,51 +193,15 @@ export function QuickAddForm({
     return `${prefix}${num}`;
   };
 
-  const applyRichFormUpdates = useCallback((updates: VoiceFormUpdates) => {
+  const applyPhotoAutoFillFields = useCallback((updates: ListingAutoFillFields) => {
     if (updates.name !== undefined) setName(updates.name);
     if (updates.gender !== undefined) setGender(updates.gender);
     if (updates.category !== undefined) setCategory(updates.category);
     if (updates.fabric !== undefined) setFabric(updates.fabric);
     if (updates.color !== undefined) setColor(updates.color);
-    if (updates.selling_price !== undefined) {
-      setSellingPrice(String(updates.selling_price));
-    }
-    if (updates.mrp !== undefined) {
-      setMrp(updates.mrp === null ? "" : String(updates.mrp));
-    }
-    if (updates.cost_price !== undefined) {
-      setCostPrice(updates.cost_price === null ? "" : String(updates.cost_price));
-    }
     if (updates.badge_label !== undefined) setBadgeLabel(updates.badge_label);
     if (updates.description !== undefined) setDescription(updates.description);
-    if (updates.is_featured_3d !== undefined) setIsFeatured3d(updates.is_featured_3d);
-    if (updates.sizes && updates.sizes.length > 0) {
-      const nextSizes: Record<string, number> = {};
-      for (const s of updates.sizes) {
-        if (s.stock_qty > 0) nextSizes[s.size_label] = s.stock_qty;
-      }
-      if (Object.keys(nextSizes).length > 0) {
-        setSizeQuantities(nextSizes);
-      }
-    }
   }, []);
-
-  // Pick up spoken garment draft if owner navigated here via dashboard voice command
-  useEffect(() => {
-    try {
-      const raw = window.sessionStorage.getItem("jm_admin_voice_draft");
-      if (!raw) return;
-      window.sessionStorage.removeItem("jm_admin_voice_draft");
-      const parsed = JSON.parse(raw) as VoiceFormUpdates;
-      const timer = window.setTimeout(() => {
-        applyRichFormUpdates(parsed);
-        setStatusMessage("Pre-filled listing fields from your voice command.");
-      }, 0);
-      return () => window.clearTimeout(timer);
-    } catch {
-      // Ignore malformed draft
-    }
-  }, [applyRichFormUpdates]);
 
   const handleAutoFillFromPhoto = async () => {
     if (images.length === 0 || autoFillingPhoto) return;
@@ -269,7 +232,7 @@ export function QuickAddForm({
       if (!res.ok || !json.ok || !json.fields) {
         throw new Error(json.error || "Could not inspect garment photo.");
       }
-      applyRichFormUpdates(json.fields as VoiceFormUpdates);
+      applyPhotoAutoFillFields(json.fields as ListingAutoFillFields);
       setStatusMessage(json.notice || "Auto-filled garment details from photo.");
     } catch (err) {
       setErrorMessage(
@@ -430,21 +393,9 @@ export function QuickAddForm({
             Quick add garment
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-cocoa">
-            Snap photo, speak details into Gemini Voice, tap sizes present in this bundle, and publish.
+            Snap photo, tap sizes present in this bundle, write your own prompt for Gemini descriptions &amp; live grammar checks, and publish.
           </p>
         </div>
-
-        <VoiceCommandBar
-          targetScreen="form"
-          title="Speak garment details (Voice → Auto-Fill)"
-          context={{ gender, category, fabric }}
-          onAction={(action) => {
-            if (action.formUpdates) {
-              applyRichFormUpdates(action.formUpdates);
-              setStatusMessage(action.assistantReply);
-            }
-          }}
-        />
 
         {statusMessage && <Banner status="success" title={statusMessage} />}
         {errorMessage && <Banner status="error" title={errorMessage} />}

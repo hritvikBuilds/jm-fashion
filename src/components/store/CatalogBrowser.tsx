@@ -24,7 +24,7 @@ import { TiltSurface } from "@/components/TiltSurface";
 import { getInStockVariants, getTotalStock } from "@/lib/stock-utils";
 import { buildWhatsAppReserveUrl, formatINR } from "@/lib/store-config";
 import type { GenderCategory, Product } from "@/lib/types";
-import type { StorefrontAiQueryPlan } from "@/lib/voice-parser";
+import type { StorefrontAiQueryPlan } from "@/lib/ai-helpers";
 
 interface CatalogBrowserProps {
   products: Product[];

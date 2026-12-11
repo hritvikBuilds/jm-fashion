@@ -17,7 +17,6 @@ import {
   type BotWatchedFields,
 } from "@/components/admin/AdminBotAssistant";
 import { FieldMonitorHint } from "@/components/admin/FieldMonitorHint";
-import { VoiceCommandBar } from "@/components/admin/VoiceCommandBar";
 import { useWritingMonitor } from "@/hooks/useWritingMonitor";
 import {
   ALL_STANDARD_SIZES,
@@ -28,7 +27,6 @@ import {
   type Product,
   type ProductCategory,
 } from "@/lib/types";
-import type { VoiceFormUpdates } from "@/lib/voice-parser";
 
 interface ProductEditModalProps {
   product: Product | null;
@@ -81,35 +79,6 @@ export function ProductEditModal({
   const [promptText, setPromptText] = useState("");
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  const applyRichFormUpdates = useCallback((updates: VoiceFormUpdates) => {
-    if (updates.name !== undefined) setName(updates.name);
-    if (updates.gender !== undefined) setGender(updates.gender);
-    if (updates.category !== undefined) setCategory(updates.category);
-    if (updates.fabric !== undefined) setFabric(updates.fabric);
-    if (updates.color !== undefined) setColor(updates.color);
-    if (updates.selling_price !== undefined) {
-      setSellingPrice(String(updates.selling_price));
-    }
-    if (updates.mrp !== undefined) {
-      setMrp(updates.mrp === null ? "" : String(updates.mrp));
-    }
-    if (updates.cost_price !== undefined) {
-      setCostPrice(updates.cost_price === null ? "" : String(updates.cost_price));
-    }
-    if (updates.badge_label !== undefined) setBadgeLabel(updates.badge_label);
-    if (updates.description !== undefined) setDescription(updates.description);
-    if (updates.is_featured_3d !== undefined) setIsFeatured3d(updates.is_featured_3d);
-    if (updates.sizes && updates.sizes.length > 0) {
-      setSizeQuantities((prev) => {
-        const next = { ...prev };
-        for (const s of updates.sizes || []) {
-          if (s.stock_qty >= 0) next[s.size_label] = s.stock_qty;
-        }
-        return next;
-      });
-    }
-  }, []);
 
   const handleApplyBotFields = useCallback(
     (updates: Partial<BotWatchedFields & { prompt: string }>) => {
@@ -292,20 +261,6 @@ export function ProductEditModal({
         </div>
 
         {errorMessage && <Banner status="error" title={errorMessage} />}
-
-        <VoiceCommandBar
-          targetScreen="edit"
-          compact
-          title="Speak changes (Voice → Edit Item)"
-          examples={[
-            "Set price 549 and L size 4 pieces",
-            "Change color navy blue, feature in 3D",
-          ]}
-          context={{ gender, category, fabric }}
-          onAction={(action) => {
-            if (action.formUpdates) applyRichFormUpdates(action.formUpdates);
-          }}
-        />
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div className="sm:col-span-2">

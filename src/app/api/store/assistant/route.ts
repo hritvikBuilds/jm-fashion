@@ -8,7 +8,7 @@ import {
   matchKnownCategory,
   parseStorefrontSearchOffline,
   type StorefrontAiQueryPlan,
-} from "@/lib/voice-parser";
+} from "@/lib/ai-helpers";
 
 const requestSchema = z.object({
   query: z.string().trim().min(2, "Type what you are looking for.").max(160),

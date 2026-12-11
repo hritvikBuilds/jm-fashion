@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Switch } from "@astryxdesign/core/Switch";
-import { TextInput } from "@astryxdesign/core/TextInput";
 import {
   Bot,
   Camera,
@@ -126,7 +125,7 @@ export function AdminBotAssistant({
     if (granted) {
       if (monitor.pendingFieldCount > 0) {
         monitor.applyAllFixes();
-        setBotNotice("Permission granted — auto-corrected spelling & grammar.");
+        setBotNotice("Permission granted — auto-corrected spelling & grammar across all boxes.");
       } else {
         setBotNotice("Auto-correct permission enabled for all text boxes.");
       }
@@ -143,11 +142,11 @@ export function AdminBotAssistant({
     setAppliedDescIdx(null);
 
     if (source === "vision" && images.length === 0) {
-      setBotError("Upload or snap at least 1 garment photo first so the bot can inspect it.");
+      setBotError("Upload or snap at least 1 garment photo first so Gemini can inspect it.");
       return;
     }
     if (source === "prompt" && !promptText.trim() && !fields.name.trim()) {
-      setBotError("Type a short prompt (or garment name) so the bot knows what to write.");
+      setBotError("Write your prompt above (or enter an item name) so Gemini knows what to describe.");
       return;
     }
 
@@ -161,12 +160,16 @@ export function AdminBotAssistant({
         }
       }
 
+      // Send corrected prompt text when monitor detected spelling/grammar mistakes
+      const cleanedPrompt =
+        monitor.fieldStatuses.prompt?.analysis.corrected?.trim() || promptText.trim();
+
       const res = await fetch("/api/admin/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: "suggest",
-          prompt: promptText.trim(),
+          prompt: cleanedPrompt,
           images: source === "vision" ? preparedImages : [],
           context: {
             name: fields.name,
@@ -182,7 +185,7 @@ export function AdminBotAssistant({
 
       const json = await res.json();
       if (!res.ok || !json.ok) {
-        throw new Error(json.error || "Could not generate suggestions.");
+        throw new Error(json.error || "Could not generate descriptions.");
       }
 
       setSuggestions({
@@ -289,7 +292,7 @@ export function AdminBotAssistant({
               )}
             </div>
             <p className="text-xs text-cocoa">
-              Monitors spelling &amp; grammar in every text box, inspects photos, and drafts walk-in store descriptions &amp; WhatsApp posts.
+              Checks spelling &amp; grammar across every text box (including your prompt) and lets Gemini build descriptions from your prompt or photos.
             </p>
           </div>
         </div>
@@ -308,7 +311,7 @@ export function AdminBotAssistant({
       {showKeyGuide && !aiStatus.aiConfigured && (
         <div className="rounded-xl border border-amber-300 bg-ivory p-3.5 text-xs text-espresso space-y-1.5">
           <p className="font-semibold text-espresso">
-            Unlock free Gemini 2.5 Flash Vision, Speech &amp; Deep AI Copywriting:
+            Unlock free Gemini 2.5 Flash Vision &amp; Prompt Copywriting:
           </p>
           <ol className="list-decimal list-inside space-y-1 text-cocoa">
             <li>
@@ -322,7 +325,7 @@ export function AdminBotAssistant({
                 GOOGLE_GENERATIVE_AI_API_KEY=your_key
               </code>{" "}
               in your Vercel Project Settings → Environment Variables (and{" "}
-              <code className="px-1 py-0.5 rounded bg-sand">.env.local</code> locally).
+              <code className="px-1.5 py-0.5 rounded bg-sand">.env.local</code> locally).
             </li>
             <li>Redeploy once — this badge automatically switches to <strong>Gemini Live</strong>.</li>
           </ol>
@@ -360,7 +363,7 @@ export function AdminBotAssistant({
               <>
                 <SpellCheck className="w-4 h-4 text-caramel shrink-0" strokeWidth={1.6} />
                 <span className="text-cocoa">
-                  Live monitor ready across Item name, Color, Tag, Prompt &amp; Description
+                  Live monitor ready across Item name, Color, Tag, Your Prompt &amp; Description
                 </span>
               </>
             )}
@@ -438,65 +441,83 @@ export function AdminBotAssistant({
       {activeBannerSuccess && <Banner status="success" title={activeBannerSuccess} />}
       {botError && <Banner status="error" title={botError} />}
 
-      {/* Description & WhatsApp Broadcast Generator */}
+      {/* Admin Custom Prompt -> Gemini Description & WhatsApp Broadcast Generator */}
       <div className="rounded-xl bg-card border border-espresso/12 p-3 sm:p-4 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-end gap-2.5">
-          <div className="flex-1 min-w-0">
-            <TextInput
-              label="Prompt for the bot (optional if photo is uploaded)"
-              value={promptText}
-              onChange={onPromptChange}
-              placeholder="e.g. Navy cotton shirt, soft summer wear, office ready"
-              hasClear
-              width="100%"
-            />
-            <FieldMonitorHint
-              status={monitor.fieldStatuses.prompt}
-              isChecking={monitor.isChecking}
-              autoCorrectEnabled={monitor.autoCorrectEnabled}
-              onApplyFix={() => monitor.applyFieldFix("prompt")}
-              onUndoFix={() => monitor.undoFieldFix("prompt")}
-            />
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <label
+              htmlFor="admin-bot-prompt-input"
+              className="block text-xs font-semibold text-espresso"
+            >
+              Write your own prompt for Gemini description
+            </label>
+            {promptText.trim() ? (
+              <button
+                type="button"
+                onClick={() => onPromptChange("")}
+                className="text-[11px] font-medium text-cocoa hover:text-espresso underline underline-offset-2"
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
+          <textarea
+            id="admin-bot-prompt-input"
+            rows={3}
+            value={promptText}
+            onChange={(e) => onPromptChange(e.target.value)}
+            placeholder="Write key details in your own words — e.g. Soft daily wear pure cotton kurti in mustard shade, breathable for summer, limited sizes..."
+            className="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-espresso/20 text-sm text-espresso leading-relaxed"
+          />
+          <FieldMonitorHint
+            status={monitor.fieldStatuses.prompt}
+            isChecking={monitor.isChecking}
+            autoCorrectEnabled={monitor.autoCorrectEnabled}
+            onApplyFix={() => monitor.applyFieldFix("prompt")}
+            onUndoFix={() => monitor.undoFieldFix("prompt")}
+          />
+        </div>
+
+        {/* Optional Quick-Tap Starter Ideas */}
+        <div className="space-y-1.5">
+          <p className="text-[11px] text-muted">Quick ideas (or type your own above):</p>
+          <div className="flex flex-wrap gap-1.5">
+            {PROMPT_SHORTCUTS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => onPromptChange(preset)}
+                className="px-2.5 py-1 rounded-md bg-ivory hover:bg-blush border border-espresso/12 text-[11px] text-cocoa hover:text-espresso transition-colors text-left"
+              >
+                {preset}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Quick Tap Prompt Chips */}
-        <div className="flex flex-wrap gap-1.5">
-          {PROMPT_SHORTCUTS.map((preset) => (
-            <button
-              key={preset}
-              type="button"
-              onClick={() => onPromptChange(preset)}
-              className="px-2.5 py-1 rounded-md bg-ivory hover:bg-blush border border-espresso/12 text-[11px] text-cocoa hover:text-espresso transition-colors text-left"
-            >
-              {preset}
-            </button>
-          ))}
-        </div>
-
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+          <Button
+            label={suggestMode === "prompt" ? "Building..." : "Build from my prompt"}
+            variant="primary"
+            size="md"
+            isLoading={suggestMode === "prompt"}
+            isDisabled={suggestMode !== null}
+            onClick={() => handleGenerateSuggestions("prompt")}
+            icon={<Wand2 className="w-4 h-4 shrink-0" strokeWidth={1.6} />}
+          />
+
           <Button
             label={
               suggestMode === "vision"
                 ? "Reading photo..."
                 : `Suggest from photo${images.length > 0 ? ` (${images.length})` : ""}`
             }
-            variant="primary"
+            variant="secondary"
             size="md"
             isLoading={suggestMode === "vision"}
             isDisabled={suggestMode !== null}
             onClick={() => handleGenerateSuggestions("vision")}
             icon={<Camera className="w-4 h-4 shrink-0" strokeWidth={1.6} />}
-          />
-
-          <Button
-            label={suggestMode === "prompt" ? "Writing..." : "Suggest from prompt"}
-            variant="secondary"
-            size="md"
-            isLoading={suggestMode === "prompt"}
-            isDisabled={suggestMode !== null}
-            onClick={() => handleGenerateSuggestions("prompt")}
-            icon={<Wand2 className="w-4 h-4 shrink-0" strokeWidth={1.6} />}
           />
 
           <Button
@@ -524,8 +545,8 @@ export function AdminBotAssistant({
                 <Sparkles className="w-3.5 h-3.5 text-caramel shrink-0" strokeWidth={1.6} />
                 <span>
                   {suggestions.visionAnalyzed
-                    ? "Suggested from your photo:"
-                    : "Suggested copy options:"}
+                    ? "Suggested from your photo & details:"
+                    : "Descriptions built from your prompt:"}
                 </span>
               </span>
 
