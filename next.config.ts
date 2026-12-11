@@ -30,6 +30,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
+  serverExternalPackages: ["nspell", "dictionary-en"],
+  outputFileTracingIncludes: {
+    "/api/admin/assistant": [
+      "./node_modules/dictionary-en/**/*",
+      "./node_modules/nspell/**/*",
+    ],
+  },
   images: {
     remotePatterns: [
       {

@@ -19,11 +19,23 @@ export type CheckedFieldKind =
   | "color"
   | "badge"
   | "description"
-  | "headline";
+  | "headline"
+  | "prompt";
 
 const SPELLING_REPLACEMENTS: ReadonlyArray<[RegExp, string, string]> = [
+  // Textiles, garments & home linens
+  [/\b(pilo|pillw|pilow|pilloo)\b/gi, "pillow", "Spelling: pillow"],
+  [/\b(covr|covre|cuver|coverr|cver)\b/gi, "cover", "Spelling: cover"],
+  [/\b(covrs|coverrs|cuvers)\b/gi, "covers", "Spelling: covers"],
+  [/\b(bedshett|bedshit|bedsheett|bedsheat|bedshet)\b/gi, "bedsheet", "Spelling: bedsheet"],
+  [/\b(bedshetts|bedsheets?|bedshets)\b/gi, "bedsheets", "Spelling: bedsheets"],
+  [/\b(curtan|curten|curtn|curtainn)\b/gi, "curtain", "Spelling: curtain"],
+  [/\b(towl|toweel|towell|tovvel)\b/gi, "towel", "Spelling: towel"],
+  [/\b(blnket|blankit|blankett)\b/gi, "blanket", "Spelling: blanket"],
+  [/\b(cushon|cushn|cushen)\b/gi, "cushion", "Spelling: cushion"],
   [/\b(cottan|coton|cotten|cottn|cottonn)\b/gi, "cotton", "Spelling: cotton"],
   [/\b(shrit|shrt|shirr?t|shirrt)\b/gi, "shirt", "Spelling: shirt"],
+  [/\b(shrits|shrts|shirrts)\b/gi, "shirts", "Spelling: shirts"],
   [/\b(tshrit|t-shrit|tshrt|t-shrt)\b/gi, "T-shirt", "Spelling: T-shirt"],
   [/\b(kurtii|kurtee|kurthi|kurty)\b/gi, "kurti", "Spelling: kurti"],
   [/\b(jens|jeens|jaens|jeanz)\b/gi, "jeans", "Spelling: jeans"],
@@ -37,8 +49,29 @@ const SPELLING_REPLACEMENTS: ReadonlyArray<[RegExp, string, string]> = [
   [/\b(chambrey|chambry)\b/gi, "chambray", "Spelling: chambray"],
   [/\b(viscouse|viscoss)\b/gi, "viscose", "Spelling: viscose"],
   [/\b(rayon\s+slubb|rayonn)\b/gi, "rayon", "Spelling: rayon"],
+  [/\b(jackt|jaket|jakcet|jackett)\b/gi, "jacket", "Spelling: jacket"],
+  [/\b(hodie|huddie|hoody|hoddy)\b/gi, "hoodie", "Spelling: hoodie"],
+  [/\b(sweatr|sweter|swater)\b/gi, "sweater", "Spelling: sweater"],
   [/\b(fabrick|fabrc|febric|fabirk)\b/gi, "fabric", "Spelling: fabric"],
   [/\b(fasion|fashon|fashin)\b/gi, "fashion", "Spelling: fashion"],
+
+  // Common color & shade typos
+  [/\b(blak|blck|balck)\b/gi, "black", "Spelling: black"],
+  [/\b(wite|whit|whtie|whiet)\b/gi, "white", "Spelling: white"],
+  [/\b(blu|bluu|blew)\b/gi, "blue", "Spelling: blue"],
+  [/\b(grn|grean|gren)\b/gi, "green", "Spelling: green"],
+  [/\b(yelow|yello|yellw)\b/gi, "yellow", "Spelling: yellow"],
+  [/\b(mroon|maron|marun)\b/gi, "maroon", "Spelling: maroon"],
+  [/\b(purpl|purpel)\b/gi, "purple", "Spelling: purple"],
+  [/\b(browen|brwn)\b/gi, "brown", "Spelling: brown"],
+  [/\b(silvr|slver)\b/gi, "silver", "Spelling: silver"],
+  [/\b(creem|creme)\b/gi, "cream", "Spelling: cream"],
+  [/\b(beig|biege)\b/gi, "beige", "Spelling: beige"],
+  [/\b(indgo|indgoo)\b/gi, "indigo", "Spelling: indigo"],
+  [/\b(mustrd|musted)\b/gi, "mustard", "Spelling: mustard"],
+  [/\b(oliv|oilve)\b/gi, "olive", "Spelling: olive"],
+
+  // Everyday shopkeeper & English typos
   [/\b(availble|avaiable|availabe|availabel|avalable)\b/gi, "available", "Spelling: available"],
   [/\b(afforadble|afordable|affordble|affodable)\b/gi, "affordable", "Spelling: affordable"],
   [/\b(peice|peices|pice)\b/gi, "piece", "Spelling: piece"],
@@ -49,18 +82,18 @@ const SPELLING_REPLACEMENTS: ReadonlyArray<[RegExp, string, string]> = [
   [/\b(strecth|strech|stretchh|streach)\b/gi, "stretch", "Spelling: stretch"],
   [/\b(origional|orginal|orignal)\b/gi, "original", "Spelling: original"],
   [/\b(qualitty|qualty|qulaity|qualtiy)\b/gi, "quality", "Spelling: quality"],
-  [/\b(comfertable|comfrtable|comfortble|comfotable)\b/gi, "comfortable", "Spelling: comfortable"],
+  [/\b(comfertable|comfrtable|comfortble|comfotable|comfrt)\b/gi, "comfortable", "Spelling: comfortable"],
   [/\b(breathble|breatheable|brethable)\b/gi, "breathable", "Spelling: breathable"],
   [/\b(wholsale|wholesell|wholsell|whole-sale)\b/gi, "wholesale", "Spelling: wholesale"],
   [/\b(godwon|godaun|godwn)\b/gi, "godown", "Spelling: godown"],
-  [/\b(festiv|festivel|festve)\b/gi, "festive", "Spelling: festive"],
+  [/\b(festiv|festivel|festve|festval)\b/gi, "festive", "Spelling: festive"],
   [/\b(casul|casuall|casula)\b/gi, "casual", "Spelling: casual"],
   [/\b(forml|formall)\b/gi, "formal", "Spelling: formal"],
   [/\b(discunt|discout|disocunt)\b/gi, "discount", "Spelling: discount"],
   [/\b(diffrent|diferent|differnt)\b/gi, "different", "Spelling: different"],
   [/\b(specail|spcial|speical)\b/gi, "special", "Spelling: special"],
-  [/\b(bueatiful|beautifull|beutiful)\b/gi, "beautiful", "Spelling: beautiful"],
-  [/\b(colur|clour|coloor)\b/gi, "color", "Spelling: color"],
+  [/\b(bueatiful|beautifull|beutiful|butiful)\b/gi, "beautiful", "Spelling: beautiful"],
+  [/\b(colur|clour|coloor|colr)\b/gi, "color", "Spelling: color"],
   [/\b(materail|matirial|meterial)\b/gi, "material", "Spelling: material"],
   [/\b(patern|patren|patten)\b/gi, "pattern", "Spelling: pattern"],
   [/\b(desgin|desgn|deisgn)\b/gi, "design", "Spelling: design"],
@@ -69,6 +102,13 @@ const SPELLING_REPLACEMENTS: ReadonlyArray<[RegExp, string, string]> = [
   [/\b(evryday|everday)\b/gi, "everyday", "Spelling: everyday"],
   [/\b(sumer|summr)\b/gi, "summer", "Spelling: summer"],
   [/\b(wintre|wintter)\b/gi, "winter", "Spelling: winter"],
+  [/\b(stylsh|stylis|styish)\b/gi, "stylish", "Spelling: stylish"],
+  [/\b(smoth|smoothe|smoot)\b/gi, "smooth", "Spelling: smooth"],
+  [/\b(verry|vry)\b/gi, "very", "Spelling: very"],
+  [/\b(gud)\b/gi, "good", "Spelling: good"],
+  [/\b(grt|gret)\b/gi, "great", "Spelling: great"],
+  [/\b(nyce|nic)\b/gi, "nice", "Spelling: nice"],
+  [/\b(ofr|ofer|offr)\b/gi, "offer", "Spelling: offer"],
   [/\b(gurugram|gurugrram|gurugrm|gurgon|gurgaun|gurgaon)\b/gi, "Gurugram", "Capitalization/Spelling: Gurugram"],
   [/\b(mahavir\s+chwk|mahaveer\s+chwk)\b/gi, "Mahavir Chowk", "Spelling: Mahavir Chowk"],
   [/\bteh\b/gi, "the", "Spelling: the"],
@@ -84,6 +124,7 @@ const SPELLING_REPLACEMENTS: ReadonlyArray<[RegExp, string, string]> = [
   [/\bdoesnt\b/gi, "doesn't", "Contraction: doesn't"],
   [/\bisnt\b/gi, "isn't", "Contraction: isn't"],
   [/\bthats\b/gi, "that's", "Contraction: that's"],
+  [/\bcant\b/gi, "can't", "Contraction: can't"],
 ];
 
 function matchCase(source: string, target: string): string {
@@ -99,8 +140,8 @@ function matchCase(source: string, target: string): string {
 }
 
 /**
- * Monitors spelling, grammar, article usage, repeated words, spacing, and
- * capitalization for admin shop inputs.
+ * Monitors spelling, grammar, article usage, subject-verb agreement, repeated words,
+ * spacing, and capitalization across admin text inputs.
  */
 export function analyzeAndFixText(
   rawText: string,
@@ -115,7 +156,23 @@ export function analyzeAndFixText(
   let next = original;
   const issues: WritingIssue[] = [];
 
-  // 1. Dictionary spelling corrections
+  // 1. Contextual "lite <color/fabric/wash/weight>" -> "light ..."
+  next = next.replace(
+    /\b(lite)\s+(blue|green|pink|red|yellow|orange|purple|brown|grey|gray|indigo|beige|cream|peach|lavender|olive|sage|maroon|shade|color|colour|wash|fabric|cotton|weight|linen|fit)\b/gi,
+    (_full, liteWord: string, follower: string) => {
+      const replacement = `${matchCase(liteWord, "light")} ${follower}`;
+      issues.push({
+        field: fieldName,
+        type: "spelling",
+        original: `${liteWord} ${follower}`,
+        replacement,
+        reason: 'Use "light" for shade/weight',
+      });
+      return replacement;
+    }
+  );
+
+  // 2. Dictionary spelling corrections
   for (const [pattern, replacement, reason] of SPELLING_REPLACEMENTS) {
     next = next.replace(pattern, (matched) => {
       const cased = matchCase(matched, replacement);
@@ -132,7 +189,7 @@ export function analyzeAndFixText(
     });
   }
 
-  // 2. Repeated consecutive words ("very very" -> "very")
+  // 3. Repeated consecutive words ("very very" -> "very")
   next = next.replace(/\b([a-zA-Z]{2,})\s+\1\b/gi, (full, word: string) => {
     issues.push({
       field: fieldName,
@@ -144,7 +201,70 @@ export function analyzeAndFixText(
     return word;
   });
 
-  // 3. Indefinite article agreement ("a" / "an")
+  // 4. Contextual grammar agreement rules (table-driven)
+  const grammarRules: Array<{
+    pattern: RegExp;
+    build: (match: string, group1: string, group2: string) => { replacement: string; reason: string };
+  }> = [
+    {
+      pattern: /\b(it|he|she)\s+(are|were|have)\b/gi,
+      build: (_full, subj, verb) => {
+        const lowerVerb = verb.toLowerCase();
+        const fixedVerb = lowerVerb === "were" ? "was" : lowerVerb === "have" ? "has" : "is";
+        return { replacement: `${subj} ${fixedVerb}`, reason: `Use "${fixedVerb}" after "${subj.toLowerCase()}"` };
+      },
+    },
+    {
+      pattern: /\b(they|we)\s+(is|was|has)\b/gi,
+      build: (_full, subj, verb) => {
+        const lowerVerb = verb.toLowerCase();
+        const fixedVerb = lowerVerb === "was" ? "were" : lowerVerb === "has" ? "have" : "are";
+        return { replacement: `${subj} ${fixedVerb}`, reason: `Use "${fixedVerb}" after "${subj.toLowerCase()}"` };
+      },
+    },
+    {
+      pattern: /\b(this)\s+(shirts|kurtis|jeans|tops|trousers|jackets|covers|bedsheets|pillows|pieces|colors|colours)\b/gi,
+      build: (_full, det, noun) => ({
+        replacement: `${matchCase(det, "these")} ${noun}`,
+        reason: `Use "these" before plural "${noun}"`,
+      }),
+    },
+    {
+      pattern: /\b(these)\s+(shirt|kurti|top|jacket|cover|bedsheet|pillow|piece|color|colour|fabric|design|pant|dress|saree)\b/gi,
+      build: (_full, det, noun) => ({
+        replacement: `${matchCase(det, "this")} ${noun}`,
+        reason: `Use "this" before singular "${noun}"`,
+      }),
+    },
+    {
+      pattern: /\b(color|colour|fabric|quality|stitching|finish|fit|price|stock|shirt|kurti|cover|design|piece)\s+(are|have)\b/gi,
+      build: (_full, noun, verb) => {
+        const fixedVerb = verb.toLowerCase() === "have" ? "has" : "is";
+        return {
+          replacement: `${noun} ${fixedVerb}`,
+          reason: `Use singular verb "${fixedVerb}" with "${noun.toLowerCase()}"`,
+        };
+      },
+    },
+  ];
+
+  for (const rule of grammarRules) {
+    next = next.replace(rule.pattern, (full, g1: string, g2: string) => {
+      const { replacement, reason } = rule.build(full, g1, g2);
+      if (replacement !== full) {
+        issues.push({
+          field: fieldName,
+          type: "grammar",
+          original: full,
+          replacement,
+          reason,
+        });
+      }
+      return replacement;
+    });
+  }
+
+  // 5. Indefinite article agreement ("a" / "an")
   next = next.replace(/\b(a|an)\s+([a-zA-Z]{2,})/gi, (full, article: string, nextWord: string) => {
     const lowerNext = nextWord.toLowerCase();
     const startsVowelSound =
@@ -168,9 +288,9 @@ export function analyzeAndFixText(
     return full;
   });
 
-  // 4. Standalone lowercase pronoun "i" -> "I"
-  if (kind === "description" || kind === "headline") {
-    next = next.replace(/(^|\s)i(\s|[.,!?']|$)/g, (full, lead: string, tail: string) => {
+  // 6. Standalone lowercase pronoun "i" -> "I"
+  if (kind === "description" || kind === "headline" || kind === "prompt") {
+    next = next.replace(/(^|\s)i(\s|[.,!?']|$)/g, (_full, lead: string, tail: string) => {
       issues.push({
         field: fieldName,
         type: "grammar",
@@ -182,7 +302,7 @@ export function analyzeAndFixText(
     });
   }
 
-  // 5. Collapse extra horizontal spaces and fix space-before-punctuation
+  // 7. Collapse extra horizontal spaces and fix space-before-punctuation
   const trimmedMultiSpace = next
     .replace(/[ \t]{2,}/g, " ")
     .replace(/\s+([,.;!?])/g, "$1")
@@ -201,10 +321,10 @@ export function analyzeAndFixText(
     next = trimmedMultiSpace;
   }
 
-  // 6. Capitalize first character and sentence starts
+  // 8. Capitalize first character and sentence starts
   const beforeCasing = next;
   next = next.replace(/^[a-z]/, (c) => c.toUpperCase());
-  if (kind === "description" || kind === "headline") {
+  if (kind === "description" || kind === "headline" || kind === "prompt") {
     next = next.replace(/([.!?]\s+)([a-z])/g, (_m, sep: string, ch: string) => `${sep}${ch.toUpperCase()}`);
     if (kind === "description" && next.length > 20 && !/[.!?]$/.test(next)) {
       next = `${next}.`;
@@ -217,7 +337,10 @@ export function analyzeAndFixText(
       type: "casing",
       original: beforeCasing,
       replacement: next,
-      reason: "Sentence capitalization & ending punctuation",
+      reason:
+        kind === "description"
+          ? "Sentence capitalization & ending punctuation"
+          : "Capitalize first letter",
     });
   }
 

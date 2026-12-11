@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Switch } from "@astryxdesign/core/Switch";
@@ -9,15 +9,15 @@ import {
   Bot,
   Camera,
   Check,
+  Loader2,
   RotateCcw,
   Sparkles,
   SpellCheck,
   Wand2,
 } from "lucide-react";
+import { FieldMonitorHint } from "@/components/admin/FieldMonitorHint";
+import type { useWritingMonitor } from "@/hooks/useWritingMonitor";
 import { prepareImageDataUrlForBot } from "@/lib/admin-image-client";
-import { analyzeAndFixText, type WritingIssue } from "@/lib/writing-guard";
-
-const AUTO_CORRECT_STORAGE_KEY = "jm_admin_bot_autocorrect_permission";
 
 export interface BotWatchedFields {
   name: string;
@@ -30,6 +30,9 @@ export interface BotWatchedFields {
 interface AdminBotAssistantProps {
   fields: BotWatchedFields;
   onApplyFields: (updates: Partial<BotWatchedFields>) => void;
+  promptText: string;
+  onPromptChange: (value: string) => void;
+  monitor: ReturnType<typeof useWritingMonitor>;
   images: string[];
   context: {
     gender: string;
@@ -37,11 +40,6 @@ interface AdminBotAssistantProps {
     selling_price?: number;
     sizes: string[];
   };
-  autoCorrectEnabled: boolean;
-  onAutoCorrectChange: (allowed: boolean) => void;
-  undoSnapshot: Partial<BotWatchedFields> | null;
-  onUndoLastFix: () => void;
-  onRecordAutoFix?: (prev: Partial<BotWatchedFields>) => void;
 }
 
 interface SuggestResult {
@@ -62,200 +60,43 @@ const PROMPT_SHORTCUTS = [
   "Budget wholesale-lot deal, few sizes left",
 ] as const;
 
-export function readStoredAutoCorrectPermission(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.localStorage.getItem(AUTO_CORRECT_STORAGE_KEY) === "granted";
-  } catch {
-    return false;
-  }
-}
-
-export function saveAutoCorrectPermission(allowed: boolean): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(
-      AUTO_CORRECT_STORAGE_KEY,
-      allowed ? "granted" : "denied"
-    );
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
 export function AdminBotAssistant({
   fields,
   onApplyFields,
+  promptText,
+  onPromptChange,
+  monitor,
   images,
   context,
-  autoCorrectEnabled,
-  onAutoCorrectChange,
-  undoSnapshot,
-  onUndoLastFix,
-  onRecordAutoFix,
 }: AdminBotAssistantProps) {
-  const [promptText, setPromptText] = useState("");
-  const [busyMode, setBusyMode] = useState<
-    null | "proofread" | "vision" | "prompt"
-  >(null);
+  const [suggestMode, setSuggestMode] = useState<null | "vision" | "prompt">(null);
   const [botError, setBotError] = useState<string | null>(null);
   const [botNotice, setBotNotice] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<SuggestResult | null>(null);
   const [appliedDescIdx, setAppliedDescIdx] = useState<number | null>(null);
 
-  // Instant real-time grammar & spelling scan across monitored fields
-  const liveAnalysis = useMemo(() => {
-    const nameCheck = analyzeAndFixText(fields.name, "name", "Item name");
-    const colorCheck = analyzeAndFixText(fields.color, "color", "Color");
-    const badgeCheck = analyzeAndFixText(fields.badge_label, "badge", "Tag");
-    const descCheck = analyzeAndFixText(
-      fields.description,
-      "description",
-      "Description"
-    );
-
-    const issues: WritingIssue[] = [
-      ...nameCheck.issues,
-      ...colorCheck.issues,
-      ...badgeCheck.issues,
-      ...descCheck.issues,
-    ];
-
-    const updates: Partial<BotWatchedFields> = {};
-    if (nameCheck.changed) updates.name = nameCheck.corrected;
-    if (colorCheck.changed) updates.color = colorCheck.corrected;
-    if (badgeCheck.changed) updates.badge_label = badgeCheck.corrected;
-    if (descCheck.changed) updates.description = descCheck.corrected;
-
-    return {
-      issues,
-      updates,
-      hasPendingFixes: Object.keys(updates).length > 0,
-    };
-  }, [fields.name, fields.color, fields.badge_label, fields.description]);
-
-  // Apply automatic correction cleanly after brief pause ONLY when permission is granted
-  useEffect(() => {
-    if (!autoCorrectEnabled || !liveAnalysis.hasPendingFixes) return;
-
-    const timer = window.setTimeout(() => {
-      onRecordAutoFix?.({
-        name: fields.name,
-        color: fields.color,
-        badge_label: fields.badge_label,
-        description: fields.description,
-      });
-      onApplyFields(liveAnalysis.updates);
-      setBotNotice(
-        `Auto-corrected ${liveAnalysis.issues.length} ${
-          liveAnalysis.issues.length === 1 ? "mistake" : "mistakes"
-        }.`
-      );
-    }, 1100);
-
-    return () => window.clearTimeout(timer);
-  }, [
-    autoCorrectEnabled,
-    liveAnalysis,
-    fields.name,
-    fields.color,
-    fields.badge_label,
-    fields.description,
-    onApplyFields,
-    onRecordAutoFix,
-  ]);
+  const hasAnyActiveText = Boolean(
+    fields.name.trim() ||
+      fields.color.trim() ||
+      fields.badge_label.trim() ||
+      fields.description.trim() ||
+      promptText.trim()
+  );
 
   const handlePermissionToggle = (granted: boolean) => {
-    saveAutoCorrectPermission(granted);
-    onAutoCorrectChange(granted);
-    if (granted && liveAnalysis.hasPendingFixes) {
-      onRecordAutoFix?.({
-        name: fields.name,
-        color: fields.color,
-        badge_label: fields.badge_label,
-        description: fields.description,
-      });
-      onApplyFields(liveAnalysis.updates);
-      setBotNotice("Permission granted — spelling & grammar fixes applied.");
-    }
-  };
-
-  const handleApplyQuickFixes = () => {
-    if (!liveAnalysis.hasPendingFixes) return;
-    onRecordAutoFix?.({
-      name: fields.name,
-      color: fields.color,
-      badge_label: fields.badge_label,
-      description: fields.description,
-    });
-    onApplyFields(liveAnalysis.updates);
-    setBotNotice(
-      `Fixed ${liveAnalysis.issues.length} spelling/grammar ${
-        liveAnalysis.issues.length === 1 ? "issue" : "issues"
-      }.`
-    );
-  };
-
-  const handleDeepGrammarCheck = async () => {
+    monitor.setAutoCorrectEnabled(granted);
     setBotError(null);
-    setBotNotice(null);
-    setBusyMode("proofread");
-
-    try {
-      const res = await fetch("/api/admin/assistant", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "proofread",
-          fields: {
-            name: fields.name,
-            fabric: fields.fabric,
-            color: fields.color,
-            badge_label: fields.badge_label,
-            description: fields.description,
-          },
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok || !json.ok) {
-        throw new Error(json.error || "Could not check grammar right now.");
-      }
-
-      const updates: Partial<BotWatchedFields> = {};
-      for (const key of [
-        "name",
-        "fabric",
-        "color",
-        "badge_label",
-        "description",
-      ] as const) {
-        const entry = json.results?.[key];
-        if (entry?.changed && typeof entry.corrected === "string") {
-          updates[key] = entry.corrected;
-        }
-      }
-
-      if (Object.keys(updates).length === 0) {
-        setBotNotice("Everything reads cleanly — no grammar or spelling errors found.");
+    if (granted) {
+      if (monitor.pendingFieldCount > 0) {
+        monitor.applyAllFixes();
+        setBotNotice("Permission granted — auto-corrected spelling & grammar.");
       } else {
-        onRecordAutoFix?.({
-          name: fields.name,
-          fabric: fields.fabric,
-          color: fields.color,
-          badge_label: fields.badge_label,
-          description: fields.description,
-        });
-        onApplyFields(updates);
-        setBotNotice(
-          json.summaryNotes?.[0] || "Polished grammar & spelling across your listing."
-        );
+        setBotNotice("Auto-correct permission enabled for all text boxes.");
       }
-    } catch (err) {
-      setBotError(
-        err instanceof Error ? err.message : "Failed to run grammar check."
+    } else {
+      setBotNotice(
+        "Auto-correct turned off — mistakes are still highlighted with 1-tap Fix buttons."
       );
-    } finally {
-      setBusyMode(null);
     }
   };
 
@@ -273,7 +114,7 @@ export function AdminBotAssistant({
       return;
     }
 
-    setBusyMode(source);
+    setSuggestMode(source);
     try {
       const preparedImages: string[] = [];
       if (source === "vision" || images.length > 0) {
@@ -322,9 +163,12 @@ export function AdminBotAssistant({
         err instanceof Error ? err.message : "Failed to generate description."
       );
     } finally {
-      setBusyMode(null);
+      setSuggestMode(null);
     }
   };
+
+  const activeBannerSuccess = botNotice || monitor.summaryNote;
+  const issueCount = Math.max(monitor.allIssues.length, monitor.pendingFieldCount);
 
   return (
     <section
@@ -342,7 +186,7 @@ export function AdminBotAssistant({
               JM Smart Listing Bot
             </h2>
             <p className="text-xs text-cocoa">
-              Monitors spelling &amp; grammar, and suggests descriptions from photos or your prompt.
+              Monitors spelling &amp; grammar in every text box, auto-fixes with your permission, and writes descriptions from photos or prompts.
             </p>
           </div>
         </div>
@@ -350,35 +194,57 @@ export function AdminBotAssistant({
         <div className="shrink-0">
           <Switch
             label="Auto-correct with permission"
-            value={autoCorrectEnabled}
+            value={monitor.autoCorrectEnabled}
             onChange={handlePermissionToggle}
             size="sm"
           />
         </div>
       </div>
 
-      {/* Real-time Spelling & Grammar Monitor Box */}
+      {/* Real-time Multi-Field Spelling & Grammar Monitor Box */}
       <div className="rounded-xl bg-card border border-espresso/12 p-3 sm:p-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-espresso">
-            <SpellCheck className="w-4 h-4 text-caramel shrink-0" strokeWidth={1.6} />
-            {liveAnalysis.hasPendingFixes ? (
-              <span className="text-terracotta">
-                {liveAnalysis.issues.length} spelling / grammar{" "}
-                {liveAnalysis.issues.length === 1 ? "fix" : "fixes"} suggested
-              </span>
+          <div className="flex items-center gap-2 text-xs font-semibold text-espresso min-w-0">
+            {monitor.isChecking || monitor.aiChecking ? (
+              <>
+                <Loader2 className="w-4 h-4 text-caramel animate-spin shrink-0" strokeWidth={1.8} />
+                <span className="text-cocoa">
+                  Checking all text boxes against full dictionary…
+                </span>
+              </>
+            ) : monitor.pendingFieldCount > 0 ? (
+              <>
+                <SpellCheck className="w-4 h-4 text-terracotta shrink-0" strokeWidth={1.6} />
+                <span className="text-terracotta">
+                  {issueCount} {issueCount === 1 ? "mistake" : "mistakes"} across{" "}
+                  {monitor.pendingFieldCount}{" "}
+                  {monitor.pendingFieldCount === 1 ? "text box" : "text boxes"}
+                </span>
+              </>
+            ) : hasAnyActiveText ? (
+              <>
+                <SpellCheck className="w-4 h-4 text-sage shrink-0" strokeWidth={1.6} />
+                <span className="text-sage">
+                  All active text boxes checked — no spelling or grammar errors
+                </span>
+              </>
             ) : (
-              <span className="text-sage">Spelling &amp; grammar look clean</span>
+              <>
+                <SpellCheck className="w-4 h-4 text-caramel shrink-0" strokeWidth={1.6} />
+                <span className="text-cocoa">
+                  Live monitor ready across Item name, Color, Tag, Prompt &amp; Description
+                </span>
+              </>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {undoSnapshot && (
+            {monitor.lastBatchUndo && (
               <button
                 type="button"
                 onClick={() => {
-                  onUndoLastFix();
-                  setBotNotice("Reverted previous auto-correction.");
+                  monitor.undoLastBatch();
+                  setBotNotice(null);
                 }}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sand text-espresso text-xs font-medium hover:bg-blush transition-colors"
               >
@@ -387,33 +253,43 @@ export function AdminBotAssistant({
               </button>
             )}
 
-            {liveAnalysis.hasPendingFixes && (
+            {monitor.pendingFieldCount > 0 && (
               <Button
-                label="Fix now"
+                label={`Fix all (${monitor.pendingFieldCount})`}
                 variant="primary"
                 size="sm"
-                onClick={handleApplyQuickFixes}
+                onClick={() => {
+                  setBotNotice(null);
+                  monitor.applyAllFixes();
+                }}
               />
             )}
 
             <Button
-              label={busyMode === "proofread" ? "Checking" : "Deep AI check"}
+              label={monitor.aiChecking ? "Checking" : "Deep AI check"}
               variant="secondary"
               size="sm"
-              isLoading={busyMode === "proofread"}
-              isDisabled={busyMode !== null}
-              onClick={handleDeepGrammarCheck}
+              isLoading={monitor.aiChecking}
+              isDisabled={suggestMode !== null || monitor.aiChecking}
+              onClick={() => {
+                setBotNotice(null);
+                setBotError(null);
+                void monitor.runDeepCheck();
+              }}
             />
           </div>
         </div>
 
-        {liveAnalysis.hasPendingFixes && (
+        {monitor.pendingFieldCount > 0 && (
           <div className="flex flex-wrap gap-1.5 pt-1">
-            {liveAnalysis.issues.slice(0, 4).map((issue, idx) => (
+            {monitor.allIssues.slice(0, 6).map((issue, idx) => (
               <span
-                key={`${issue.original}-${idx}`}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-ivory border border-espresso/12 text-[11px] text-cocoa"
+                key={`${issue.field || "field"}-${issue.original}-${idx}`}
+                className="inline-flex flex-wrap items-center gap-1 px-2 py-0.5 rounded-md bg-ivory border border-espresso/12 text-[11px] text-cocoa"
               >
+                {issue.field ? (
+                  <strong className="text-caramel">{issue.field}:</strong>
+                ) : null}
                 <span className="line-through text-terracotta">{issue.original}</span>
                 <span>→</span>
                 <strong className="text-espresso">{issue.replacement}</strong>
@@ -422,16 +298,16 @@ export function AdminBotAssistant({
           </div>
         )}
 
-        {!autoCorrectEnabled && liveAnalysis.hasPendingFixes && (
+        {!monitor.autoCorrectEnabled && monitor.pendingFieldCount > 0 && (
           <p className="text-[11px] text-muted">
-            Permission is currently OFF — tap <strong>Fix now</strong> or switch on{" "}
-            <strong>Auto-correct with permission</strong> above.
+            Permission is OFF — tap <strong>Fix</strong> under any highlighted box, tap{" "}
+            <strong>Fix all</strong>, or toggle <strong>Auto-correct with permission</strong> above.
           </p>
         )}
       </div>
 
       {/* Status Messages */}
-      {botNotice && <Banner status="success" title={botNotice} />}
+      {activeBannerSuccess && <Banner status="success" title={activeBannerSuccess} />}
       {botError && <Banner status="error" title={botError} />}
 
       {/* Description Generator from Uploaded Pictures or Admin Prompt */}
@@ -441,10 +317,17 @@ export function AdminBotAssistant({
             <TextInput
               label="Prompt for the bot (optional if photo is uploaded)"
               value={promptText}
-              onChange={setPromptText}
+              onChange={onPromptChange}
               placeholder="e.g. Navy cotton shirt, soft summer wear, office ready"
               hasClear
               width="100%"
+            />
+            <FieldMonitorHint
+              status={monitor.fieldStatuses.prompt}
+              isChecking={monitor.isChecking}
+              autoCorrectEnabled={monitor.autoCorrectEnabled}
+              onApplyFix={() => monitor.applyFieldFix("prompt")}
+              onUndoFix={() => monitor.undoFieldFix("prompt")}
             />
           </div>
         </div>
@@ -455,7 +338,7 @@ export function AdminBotAssistant({
             <button
               key={preset}
               type="button"
-              onClick={() => setPromptText(preset)}
+              onClick={() => onPromptChange(preset)}
               className="px-2.5 py-1 rounded-md bg-ivory hover:bg-blush border border-espresso/12 text-[11px] text-cocoa hover:text-espresso transition-colors text-left"
             >
               {preset}
@@ -466,26 +349,24 @@ export function AdminBotAssistant({
         <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
           <Button
             label={
-              busyMode === "vision"
+              suggestMode === "vision"
                 ? "Reading photo..."
                 : `Suggest from photo${images.length > 0 ? ` (${images.length})` : ""}`
             }
             variant="primary"
             size="md"
-            isLoading={busyMode === "vision"}
-            isDisabled={busyMode !== null}
+            isLoading={suggestMode === "vision"}
+            isDisabled={suggestMode !== null}
             onClick={() => handleGenerateSuggestions("vision")}
             icon={<Camera className="w-4 h-4 shrink-0" strokeWidth={1.6} />}
           />
 
           <Button
-            label={
-              busyMode === "prompt" ? "Writing..." : "Suggest from prompt"
-            }
+            label={suggestMode === "prompt" ? "Writing..." : "Suggest from prompt"}
             variant="secondary"
             size="md"
-            isLoading={busyMode === "prompt"}
-            isDisabled={busyMode !== null}
+            isLoading={suggestMode === "prompt"}
+            isDisabled={suggestMode !== null}
             onClick={() => handleGenerateSuggestions("prompt")}
             icon={<Wand2 className="w-4 h-4 shrink-0" strokeWidth={1.6} />}
           />
@@ -517,8 +398,7 @@ export function AdminBotAssistant({
                     onApplyFields({
                       name: suggestions.headlineSuggestion,
                       color: suggestions.colorSuggestion || fields.color,
-                      badge_label:
-                        suggestions.badgeSuggestion || fields.badge_label,
+                      badge_label: suggestions.badgeSuggestion || fields.badge_label,
                     })
                   }
                   className="px-2.5 py-1 rounded-lg bg-ivory border border-espresso/20 text-[11px] font-medium text-espresso hover:bg-espresso hover:text-ivory transition-colors"
@@ -547,7 +427,6 @@ export function AdminBotAssistant({
                       <button
                         type="button"
                         onClick={() => {
-                          onRecordAutoFix?.({ description: fields.description });
                           onApplyFields({ description: option.text });
                           setAppliedDescIdx(idx);
                           setBotNotice(`Applied "${option.label}" description.`);

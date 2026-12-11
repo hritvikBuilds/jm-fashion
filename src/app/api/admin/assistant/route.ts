@@ -7,11 +7,11 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isAllowedStoredImageUrl } from "@/lib/url-safety";
 import {
-  analyzeAndFixText,
   buildFallbackDescriptionSuggestions,
   type CheckedFieldKind,
   type WritingAnalysis,
 } from "@/lib/writing-guard";
+import { runFullDictionaryCheck } from "@/lib/server-spellcheck";
 
 const MAX_INLINE_DATA_URL_CHARS = 980_000;
 const ALLOWED_INLINE_DATA_RE =
@@ -25,6 +25,7 @@ const proofreadRequestSchema = z.object({
       fabric: z.string().max(120).optional(),
       color: z.string().max(100).optional(),
       badge_label: z.string().max(80).optional(),
+      prompt: z.string().max(600).optional(),
       description: z.string().max(1500).optional(),
       announcement_text: z.string().max(300).optional(),
       hero_heading: z.string().max(200).optional(),
@@ -64,6 +65,7 @@ const aiProofreadOutputSchema = z.object({
     fabric: z.string().optional(),
     color: z.string().optional(),
     badge_label: z.string().optional(),
+    prompt: z.string().optional(),
     description: z.string().optional(),
     announcement_text: z.string().optional(),
     hero_heading: z.string().optional(),
@@ -155,6 +157,7 @@ const FIELD_KIND_MAP: Record<string, CheckedFieldKind> = {
   fabric: "fabric",
   color: "color",
   badge_label: "badge",
+  prompt: "prompt",
   description: "description",
   announcement_text: "headline",
   hero_heading: "headline",
@@ -196,9 +199,12 @@ export async function POST(request: Request) {
 
   if (parsedBody.mode === "proofread") {
     const localResults: Record<string, WritingAnalysis> = {};
+    let totalFixes = 0;
     for (const [key, val] of Object.entries(parsedBody.fields)) {
       if (typeof val === "string" && val.trim()) {
-        localResults[key] = analyzeAndFixText(val, FIELD_KIND_MAP[key] || "description", key);
+        const res = runFullDictionaryCheck(val, FIELD_KIND_MAP[key] || "description", key);
+        localResults[key] = res;
+        if (res.changed) totalFixes += Math.max(1, res.issues.length);
       }
     }
 
@@ -206,9 +212,13 @@ export async function POST(request: Request) {
       return NextResponse.json({
         ok: true,
         usedAi: false,
-        provider: "local-writing-guard",
+        provider: "hunspell-retail-guard",
         results: localResults,
-        summaryNotes: ["Checked spelling, grammar, and punctuation cleanly using offline rules."],
+        summaryNotes: [
+          totalFixes > 0
+            ? `Found and prepared ${totalFixes} spelling & grammar ${totalFixes === 1 ? "fix" : "fixes"}.`
+            : "Checked all text fields against the full English + garment dictionary.",
+        ],
       });
     }
 
@@ -233,7 +243,7 @@ export async function POST(request: Request) {
         const aiText = output.correctedFields[key as keyof typeof output.correctedFields];
         if (typeof aiText === "string" && aiText.trim()) {
           const cleanAi = aiText.trim();
-          const baseIssues = localResults[key]?.issues ?? [];
+          const baseIssues = [...(localResults[key]?.issues ?? [])];
           if (cleanAi !== originalVal && baseIssues.length === 0) {
             baseIssues.push({
               field: key,
@@ -264,9 +274,11 @@ export async function POST(request: Request) {
       return NextResponse.json({
         ok: true,
         usedAi: false,
-        provider: "local-writing-guard",
+        provider: "hunspell-retail-guard",
         results: localResults,
-        summaryNotes: ["AI proofreader unreachable; applied local grammar & spelling checks."],
+        summaryNotes: [
+          "AI proofreader unreachable; applied full dictionary & garment grammar checks.",
+        ],
       });
     }
   }

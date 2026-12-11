@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
@@ -19,6 +19,7 @@ import {
   Package,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
   Settings,
   Sparkles,
@@ -34,11 +35,12 @@ import {
 } from "@/app/admin/actions";
 import { BrandLogo } from "@/components/BrandLogo";
 import { GarmentImage } from "@/components/GarmentImage";
+import { FieldMonitorHint } from "@/components/admin/FieldMonitorHint";
 import { ProductEditModal } from "@/components/admin/ProductEditModal";
+import { useWritingMonitor } from "@/hooks/useWritingMonitor";
 import { getTotalStock } from "@/lib/stock-utils";
 import { formatINR } from "@/lib/store-config";
 import type { Product, StoreSettings } from "@/lib/types";
-import { analyzeAndFixText } from "@/lib/writing-guard";
 
 interface AdminDashboardClientProps {
   initialProducts: Product[];
@@ -192,24 +194,47 @@ export function AdminDashboardClient({
     showToast(`Removed "${target.name}"`);
   };
 
-  const handleCheckSettingsGrammar = () => {
-    const a1 = analyzeAndFixText(settings.announcement_text, "headline");
-    const a2 = analyzeAndFixText(settings.hero_heading, "headline");
-    const a3 = analyzeAndFixText(settings.hero_subtext, "description");
+  const applySettingsTextUpdates = useCallback(
+    (updates: Record<string, string>) => {
+      setSettings((s) => ({
+        ...s,
+        ...(updates.announcement_text !== undefined
+          ? { announcement_text: updates.announcement_text }
+          : {}),
+        ...(updates.hero_heading !== undefined
+          ? { hero_heading: updates.hero_heading }
+          : {}),
+        ...(updates.hero_subtext !== undefined
+          ? { hero_subtext: updates.hero_subtext }
+          : {}),
+      }));
+    },
+    []
+  );
 
-    if (!a1.changed && !a2.changed && !a3.changed) {
-      showToast("Banner and hero text already look clean");
-      return;
-    }
-
-    setSettings((s) => ({
-      ...s,
-      announcement_text: a1.corrected,
-      hero_heading: a2.corrected,
-      hero_subtext: a3.corrected,
-    }));
-    showToast("Fixed spelling and grammar in banner & hero settings");
-  };
+  const settingsMonitor = useWritingMonitor({
+    fields:
+      tab === "settings"
+        ? {
+            announcement_text: {
+              value: settings.announcement_text,
+              kind: "headline",
+              label: "Announcement banner",
+            },
+            hero_heading: {
+              value: settings.hero_heading,
+              kind: "headline",
+              label: "Hero headline",
+            },
+            hero_subtext: {
+              value: settings.hero_subtext,
+              kind: "description",
+              label: "Hero description",
+            },
+          }
+        : {},
+    onApplyUpdates: applySettingsTextUpdates,
+  });
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -405,13 +430,69 @@ export function AdminDashboardClient({
                   Storefront banner and contact settings
                 </h2>
 
-                <Button
-                  label="Fix banner grammar"
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleCheckSettingsGrammar}
-                  icon={<SpellCheck className="w-4 h-4 shrink-0" strokeWidth={1.5} />}
-                />
+                <div className="shrink-0">
+                  <Switch
+                    label="Auto-correct with permission"
+                    value={settingsMonitor.autoCorrectEnabled}
+                    onChange={settingsMonitor.setAutoCorrectEnabled}
+                    size="sm"
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-ivory border border-espresso/12 p-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-medium text-espresso min-w-0">
+                  <SpellCheck className="w-4 h-4 text-caramel shrink-0" strokeWidth={1.6} />
+                  {settingsMonitor.isChecking || settingsMonitor.aiChecking ? (
+                    <span className="text-cocoa">
+                      Checking banner &amp; hero text boxes…
+                    </span>
+                  ) : settingsMonitor.pendingFieldCount > 0 ? (
+                    <span className="text-terracotta font-semibold">
+                      {Math.max(
+                        settingsMonitor.allIssues.length,
+                        settingsMonitor.pendingFieldCount
+                      )}{" "}
+                      spelling/grammar{" "}
+                      {settingsMonitor.allIssues.length === 1 ? "fix" : "fixes"} suggested below
+                    </span>
+                  ) : (
+                    <span className="text-sage">
+                      {settingsMonitor.summaryNote ||
+                        "All storefront text boxes checked — no spelling or grammar errors"}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {settingsMonitor.lastBatchUndo && (
+                    <button
+                      type="button"
+                      onClick={settingsMonitor.undoLastBatch}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sand text-espresso text-xs font-medium hover:bg-blush transition-colors"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+                      <span>Undo</span>
+                    </button>
+                  )}
+
+                  {settingsMonitor.pendingFieldCount > 0 && (
+                    <Button
+                      label={`Fix all (${settingsMonitor.pendingFieldCount})`}
+                      variant="primary"
+                      size="sm"
+                      onClick={settingsMonitor.applyAllFixes}
+                    />
+                  )}
+
+                  <Button
+                    label={settingsMonitor.aiChecking ? "Checking" : "Deep check"}
+                    variant="secondary"
+                    size="sm"
+                    isLoading={settingsMonitor.aiChecking}
+                    onClick={() => void settingsMonitor.runDeepCheck()}
+                  />
+                </div>
               </div>
 
               <Switch
@@ -425,23 +506,41 @@ export function AdminDashboardClient({
                 }
               />
 
-              <TextInput
-                label="Announcement strip text"
-                value={settings.announcement_text}
-                onChange={(val) =>
-                  setSettings((s) => ({ ...s, announcement_text: val }))
-                }
-                width="100%"
-              />
+              <div>
+                <TextInput
+                  label="Announcement strip text"
+                  value={settings.announcement_text}
+                  onChange={(val) =>
+                    setSettings((s) => ({ ...s, announcement_text: val }))
+                  }
+                  width="100%"
+                />
+                <FieldMonitorHint
+                  status={settingsMonitor.fieldStatuses.announcement_text}
+                  isChecking={settingsMonitor.isChecking}
+                  autoCorrectEnabled={settingsMonitor.autoCorrectEnabled}
+                  onApplyFix={() => settingsMonitor.applyFieldFix("announcement_text")}
+                  onUndoFix={() => settingsMonitor.undoFieldFix("announcement_text")}
+                />
+              </div>
 
-              <TextInput
-                label="Hero headline"
-                value={settings.hero_heading}
-                onChange={(val) =>
-                  setSettings((s) => ({ ...s, hero_heading: val }))
-                }
-                width="100%"
-              />
+              <div>
+                <TextInput
+                  label="Hero headline"
+                  value={settings.hero_heading}
+                  onChange={(val) =>
+                    setSettings((s) => ({ ...s, hero_heading: val }))
+                  }
+                  width="100%"
+                />
+                <FieldMonitorHint
+                  status={settingsMonitor.fieldStatuses.hero_heading}
+                  isChecking={settingsMonitor.isChecking}
+                  autoCorrectEnabled={settingsMonitor.autoCorrectEnabled}
+                  onApplyFix={() => settingsMonitor.applyFieldFix("hero_heading")}
+                  onUndoFix={() => settingsMonitor.undoFieldFix("hero_heading")}
+                />
+              </div>
 
               <div>
                 <label className="block text-xs font-medium text-espresso mb-1.5">
@@ -454,6 +553,13 @@ export function AdminDashboardClient({
                     setSettings((s) => ({ ...s, hero_subtext: e.target.value }))
                   }
                   className="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-espresso/20 text-sm text-espresso"
+                />
+                <FieldMonitorHint
+                  status={settingsMonitor.fieldStatuses.hero_subtext}
+                  isChecking={settingsMonitor.isChecking}
+                  autoCorrectEnabled={settingsMonitor.autoCorrectEnabled}
+                  onApplyFix={() => settingsMonitor.applyFieldFix("hero_subtext")}
+                  onUndoFix={() => settingsMonitor.undoFieldFix("hero_subtext")}
                 />
               </div>
 

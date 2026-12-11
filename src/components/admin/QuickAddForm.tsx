@@ -25,9 +25,10 @@ import { createProductAction } from "@/app/admin/actions";
 import { GarmentImage } from "@/components/GarmentImage";
 import {
   AdminBotAssistant,
-  readStoredAutoCorrectPermission,
   type BotWatchedFields,
 } from "@/components/admin/AdminBotAssistant";
+import { FieldMonitorHint } from "@/components/admin/FieldMonitorHint";
+import { useWritingMonitor } from "@/hooks/useWritingMonitor";
 import { compressImageToWebP } from "@/lib/image-compress";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -79,12 +80,7 @@ export function QuickAddForm({
   const [submitting, setSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  const [autoCorrectAllowed, setAutoCorrectAllowed] = useState<boolean>(() =>
-    readStoredAutoCorrectPermission()
-  );
-  const [undoSnapshot, setUndoSnapshot] =
-    useState<Partial<BotWatchedFields> | null>(null);
+  const [promptText, setPromptText] = useState("");
 
   const isWaistCategory =
     category === "Jeans" || category === "Trousers & Lowers";
@@ -194,21 +190,31 @@ export function QuickAddForm({
   };
 
   const handleApplyBotFields = useCallback(
-    (updates: Partial<BotWatchedFields>) => {
+    (updates: Partial<BotWatchedFields & { prompt: string }>) => {
       if (updates.name !== undefined) setName(updates.name);
       if (updates.fabric !== undefined) setFabric(updates.fabric);
       if (updates.color !== undefined) setColor(updates.color);
       if (updates.badge_label !== undefined) setBadgeLabel(updates.badge_label);
       if (updates.description !== undefined) setDescription(updates.description);
+      if (updates.prompt !== undefined) setPromptText(updates.prompt);
     },
     []
   );
 
-  const handleUndoBotFix = useCallback(() => {
-    if (!undoSnapshot) return;
-    handleApplyBotFields(undoSnapshot);
-    setUndoSnapshot(null);
-  }, [undoSnapshot, handleApplyBotFields]);
+  const monitor = useWritingMonitor({
+    fields: {
+      name: { value: name, kind: "name", label: "Item name" },
+      color: { value: color, kind: "color", label: "Color" },
+      badge_label: { value: badgeLabel, kind: "badge", label: "Tag label" },
+      description: {
+        value: description,
+        kind: "description",
+        label: "Description",
+      },
+      prompt: { value: promptText, kind: "prompt", label: "Bot prompt" },
+    },
+    onApplyUpdates: handleApplyBotFields,
+  });
 
   const handleSave = async (keepDefaultsForNext: boolean) => {
     setErrorMessage(null);
@@ -270,8 +276,8 @@ export function QuickAddForm({
       setName("");
       setColor("");
       setDescription("");
+      setPromptText("");
       setImages([]);
-      setUndoSnapshot(null);
       setStatusMessage(
         result.isDemo
           ? `Preview verified (${name.trim()}). Connect Supabase in .env.local to save permanently.`
@@ -314,6 +320,7 @@ export function QuickAddForm({
               setName("");
               setColor("");
               setDescription("");
+              setPromptText("");
               setImages([]);
               setErrorMessage(null);
               setStatusMessage(null);
@@ -413,6 +420,13 @@ export function QuickAddForm({
               placeholder="Navy cotton checked casual shirt"
               isRequired
               width="100%"
+            />
+            <FieldMonitorHint
+              status={monitor.fieldStatuses.name}
+              isChecking={monitor.isChecking}
+              autoCorrectEnabled={monitor.autoCorrectEnabled}
+              onApplyFix={() => monitor.applyFieldFix("name")}
+              onUndoFix={() => monitor.undoFieldFix("name")}
             />
           </div>
 
@@ -603,22 +617,40 @@ export function QuickAddForm({
 
         {/* 6. Color & Tag */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <TextInput
-            label="Color / shade"
-            value={color}
-            onChange={setColor}
-            placeholder="Navy blue"
-            isOptional
-            width="100%"
-          />
-          <TextInput
-            label="Tag label"
-            value={badgeLabel}
-            onChange={setBadgeLabel}
-            placeholder="Fresh lot / Value pick"
-            isOptional
-            width="100%"
-          />
+          <div>
+            <TextInput
+              label="Color / shade"
+              value={color}
+              onChange={setColor}
+              placeholder="Navy blue"
+              isOptional
+              width="100%"
+            />
+            <FieldMonitorHint
+              status={monitor.fieldStatuses.color}
+              isChecking={monitor.isChecking}
+              autoCorrectEnabled={monitor.autoCorrectEnabled}
+              onApplyFix={() => monitor.applyFieldFix("color")}
+              onUndoFix={() => monitor.undoFieldFix("color")}
+            />
+          </div>
+          <div>
+            <TextInput
+              label="Tag label"
+              value={badgeLabel}
+              onChange={setBadgeLabel}
+              placeholder="Fresh lot / Value pick"
+              isOptional
+              width="100%"
+            />
+            <FieldMonitorHint
+              status={monitor.fieldStatuses.badge_label}
+              isChecking={monitor.isChecking}
+              autoCorrectEnabled={monitor.autoCorrectEnabled}
+              onApplyFix={() => monitor.applyFieldFix("badge_label")}
+              onUndoFix={() => monitor.undoFieldFix("badge_label")}
+            />
+          </div>
         </div>
 
         {/* 7. JM Smart Grammar & Photo-Vision Bot */}
@@ -631,6 +663,9 @@ export function QuickAddForm({
             description,
           }}
           onApplyFields={handleApplyBotFields}
+          promptText={promptText}
+          onPromptChange={setPromptText}
+          monitor={monitor}
           images={images}
           context={{
             gender,
@@ -638,11 +673,6 @@ export function QuickAddForm({
             selling_price: !isNaN(sellNum) ? sellNum : undefined,
             sizes: Object.keys(sizeQuantities),
           }}
-          autoCorrectEnabled={autoCorrectAllowed}
-          onAutoCorrectChange={setAutoCorrectAllowed}
-          undoSnapshot={undoSnapshot}
-          onUndoLastFix={handleUndoBotFix}
-          onRecordAutoFix={setUndoSnapshot}
         />
 
         <div>
@@ -655,6 +685,13 @@ export function QuickAddForm({
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Soft summer cotton, regular fit, fresh factory lot"
             className="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-espresso/20 text-sm text-espresso leading-relaxed"
+          />
+          <FieldMonitorHint
+            status={monitor.fieldStatuses.description}
+            isChecking={monitor.isChecking}
+            autoCorrectEnabled={monitor.autoCorrectEnabled}
+            onApplyFix={() => monitor.applyFieldFix("description")}
+            onUndoFix={() => monitor.undoFieldFix("description")}
           />
         </div>
 
