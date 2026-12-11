@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">JM Fashion Admin</string>
+    <string name="toolbar_title">JM Admin</string>
+    <string name="action_stock">Stock</string>
+    <string name="action_add">+ Add</string>
+    <string name="action_reload">Reload</string>
+    <string name="action_url">URL</string>
+    <string name="offline_title">Unable to connect to counter portal</string>
+    <string name="offline_subtitle">Check your mobile data or Wi-Fi connection, then tap Retry.</string>
+    <string name="btn_retry">Retry connection</string>
+    <string name="btn_change_url">Change portal URL</string>
+</resources>

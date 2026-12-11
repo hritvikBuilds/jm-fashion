@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -12,9 +12,22 @@ import {
 } from "@astryxdesign/core/SegmentedControl";
 import { Switch } from "@astryxdesign/core/Switch";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import { ArrowLeft, Camera, Minus, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Camera,
+  ImagePlus,
+  Minus,
+  Plus,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import { createProductAction } from "@/app/admin/actions";
 import { GarmentImage } from "@/components/GarmentImage";
+import {
+  AdminBotAssistant,
+  readStoredAutoCorrectPermission,
+  type BotWatchedFields,
+} from "@/components/admin/AdminBotAssistant";
 import { compressImageToWebP } from "@/lib/image-compress";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -66,6 +79,12 @@ export function QuickAddForm({
   const [submitting, setSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const [autoCorrectAllowed, setAutoCorrectAllowed] = useState<boolean>(() =>
+    readStoredAutoCorrectPermission()
+  );
+  const [undoSnapshot, setUndoSnapshot] =
+    useState<Partial<BotWatchedFields> | null>(null);
 
   const isWaistCategory =
     category === "Jeans" || category === "Trousers & Lowers";
@@ -174,6 +193,23 @@ export function QuickAddForm({
     return `${prefix}${num}`;
   };
 
+  const handleApplyBotFields = useCallback(
+    (updates: Partial<BotWatchedFields>) => {
+      if (updates.name !== undefined) setName(updates.name);
+      if (updates.fabric !== undefined) setFabric(updates.fabric);
+      if (updates.color !== undefined) setColor(updates.color);
+      if (updates.badge_label !== undefined) setBadgeLabel(updates.badge_label);
+      if (updates.description !== undefined) setDescription(updates.description);
+    },
+    []
+  );
+
+  const handleUndoBotFix = useCallback(() => {
+    if (!undoSnapshot) return;
+    handleApplyBotFields(undoSnapshot);
+    setUndoSnapshot(null);
+  }, [undoSnapshot, handleApplyBotFields]);
+
   const handleSave = async (keepDefaultsForNext: boolean) => {
     setErrorMessage(null);
     setStatusMessage(null);
@@ -233,7 +269,9 @@ export function QuickAddForm({
       setSku(nextSku);
       setName("");
       setColor("");
+      setDescription("");
       setImages([]);
+      setUndoSnapshot(null);
       setStatusMessage(
         result.isDemo
           ? `Preview verified (${name.trim()}). Connect Supabase in .env.local to save permanently.`
@@ -245,77 +283,124 @@ export function QuickAddForm({
     }
   };
 
+  const sellNum = parseInt(sellingPrice, 10);
+  const mrpNum = parseInt(mrp, 10);
+  const costNum = parseInt(costPrice, 10);
+  const savingsPct =
+    !isNaN(sellNum) && !isNaN(mrpNum) && mrpNum > sellNum
+      ? Math.round(((mrpNum - sellNum) / mrpNum) * 100)
+      : null;
+  const marginPerPiece =
+    !isNaN(sellNum) && !isNaN(costNum) && costNum >= 0
+      ? sellNum - costNum
+      : null;
+
   return (
-    <div className="max-w-3xl mx-auto px-4 py-6 sm:py-10">
-      <div className="flex items-center justify-between gap-3 mb-6">
+    <div className="max-w-3xl mx-auto px-3 sm:px-6 py-5 sm:py-10 pb-14">
+      <div className="flex items-center justify-between gap-3 mb-5">
         <Link
           href="/admin"
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-cocoa hover:text-espresso"
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-cocoa hover:text-espresso py-1"
         >
-          <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
+          <ArrowLeft className="w-4 h-4 shrink-0" strokeWidth={1.5} />
           <span>Back to inventory</span>
         </Link>
 
-        {isDemoMode && <Badge variant="neutral" label="Preview mode" />}
+        <div className="flex items-center gap-2">
+          {isDemoMode && <Badge variant="neutral" label="Preview mode" />}
+          <button
+            type="button"
+            onClick={() => {
+              setName("");
+              setColor("");
+              setDescription("");
+              setImages([]);
+              setErrorMessage(null);
+              setStatusMessage(null);
+            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sand text-xs font-medium text-cocoa hover:text-espresso transition-colors"
+          >
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+            <span>Reset</span>
+          </button>
+        </div>
       </div>
 
-      <div className="rounded-2xl bg-card border border-espresso/14 p-5 sm:p-8 space-y-6">
+      <div className="rounded-2xl bg-card border border-espresso/14 p-4 sm:p-8 space-y-6">
         <div>
-          <h1 className="font-serif text-3xl font-semibold text-espresso">
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-espresso">
             Quick add garment
           </h1>
-          <p className="mt-1 text-sm text-cocoa">
-            Snap photo, tap only the sizes present in this bundle, set ₹ price, and publish.
+          <p className="mt-1 text-xs sm:text-sm text-cocoa">
+            Snap photo, tap sizes present in this bundle, let JM Smart Bot check spelling or suggest a description, and publish.
           </p>
         </div>
 
         {statusMessage && <Banner status="success" title={statusMessage} />}
         {errorMessage && <Banner status="error" title={errorMessage} />}
 
-        {/* 1. Photo Capture */}
-        <div>
-          <label className="block text-xs font-medium text-espresso mb-2">
-            1. Garment photos (compressed to WebP before upload)
+        {/* 1. Photo Capture & Gallery Picker */}
+        <div className="space-y-2.5">
+          <label className="block text-xs font-semibold text-espresso">
+            1. Garment photos (auto-compressed for fast upload · max 4)
           </label>
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="w-24 h-28 rounded-xl border-2 border-dashed border-espresso/25 bg-ivory hover:border-espresso/50 flex flex-col items-center justify-center gap-1.5 cursor-pointer text-xs font-medium text-cocoa transition-colors">
-              <Camera className="w-5 h-5 text-espresso" strokeWidth={1.5} />
-              <span>{uploadingImages ? "Saving..." : "Snap / pick"}</span>
+
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5">
+            <label className="min-h-12 px-3 py-2.5 rounded-xl border border-espresso/25 bg-espresso text-ivory hover:bg-espresso-hover flex items-center justify-center gap-2 cursor-pointer text-xs font-semibold transition-colors">
+              <Camera className="w-4 h-4 shrink-0" strokeWidth={1.6} />
+              <span>{uploadingImages ? "Saving..." : "Take photo"}</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                capture="environment"
+                onChange={handlePhotoUpload}
+                disabled={uploadingImages || images.length >= 4}
+                className="hidden"
+              />
+            </label>
+
+            <label className="min-h-12 px-3 py-2.5 rounded-xl border border-espresso/25 bg-ivory hover:bg-sand text-espresso flex items-center justify-center gap-2 cursor-pointer text-xs font-semibold transition-colors">
+              <ImagePlus className="w-4 h-4 shrink-0" strokeWidth={1.6} />
+              <span>{uploadingImages ? "Saving..." : "Pick gallery"}</span>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 multiple
                 onChange={handlePhotoUpload}
-                disabled={uploadingImages}
+                disabled={uploadingImages || images.length >= 4}
                 className="hidden"
               />
             </label>
-
-            {images.map((url, idx) => (
-              <div
-                key={url + idx}
-                className="relative w-24 h-28 rounded-xl overflow-hidden border border-espresso/15 bg-sand"
-              >
-                <GarmentImage
-                  src={url}
-                  alt={`Preview ${idx + 1}`}
-                  sizes="96px"
-                  allowBlob
-                  className="object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    setImages((prev) => prev.filter((_, i) => i !== idx))
-                  }
-                  aria-label="Remove photo"
-                  className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-espresso/85 text-white flex items-center justify-center"
-                >
-                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </button>
-              </div>
-            ))}
           </div>
+
+          {images.length > 0 && (
+            <div className="flex flex-wrap gap-3 pt-1">
+              {images.map((url, idx) => (
+                <div
+                  key={url + idx}
+                  className="relative w-24 h-28 rounded-xl overflow-hidden border border-espresso/15 bg-sand"
+                >
+                  <GarmentImage
+                    src={url}
+                    alt={`Preview ${idx + 1}`}
+                    sizes="96px"
+                    allowBlob
+                    className="object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setImages((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    aria-label="Remove photo"
+                    className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-espresso/90 text-white flex items-center justify-center"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* 2. Name & SKU */}
@@ -374,7 +459,7 @@ export function QuickAddForm({
                   setSizeQuantities({ L: 1 });
                 }
               }}
-              className="w-full px-3 py-2 rounded-lg bg-ivory border border-espresso/20 text-sm text-espresso"
+              className="w-full min-h-9 px-3 py-2 rounded-lg bg-ivory border border-espresso/20 text-sm text-espresso"
             >
               {PRODUCT_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -391,7 +476,7 @@ export function QuickAddForm({
             <select
               value={fabric}
               onChange={(e) => setFabric(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-ivory border border-espresso/20 text-sm text-espresso"
+              className="w-full min-h-9 px-3 py-2 rounded-lg bg-ivory border border-espresso/20 text-sm text-espresso"
             >
               {COMMON_FABRICS.map((f) => (
                 <option key={f} value={f}>
@@ -402,14 +487,14 @@ export function QuickAddForm({
           </div>
         </div>
 
-        {/* 4. Available Sizes */}
+        {/* 4. Available Sizes with Thumb-Friendly +/- Buttons */}
         <div className="pt-4 border-t border-espresso/12 space-y-3">
           <div>
             <span className="block text-xs font-semibold text-espresso">
               3. Tap available sizes in this bundle
             </span>
             <p className="text-xs text-cocoa">
-              Only tap the sizes you physically have in stock. Adjust piece counts with + or -.
+              Only select sizes you physically have in stock. Adjust piece counts with - or +.
             </p>
           </div>
 
@@ -420,16 +505,16 @@ export function QuickAddForm({
               return (
                 <div
                   key={size}
-                  className={`inline-flex items-center rounded-lg overflow-hidden transition-colors ${
+                  className={`inline-flex items-center rounded-xl overflow-hidden border transition-colors ${
                     active
-                      ? "bg-espresso text-ivory"
-                      : "bg-sand text-espresso"
+                      ? "bg-espresso text-ivory border-espresso"
+                      : "bg-sand text-espresso border-espresso/15"
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => toggleSizeChip(size)}
-                    className="px-3 py-2 text-xs font-semibold"
+                    className="px-3.5 py-2 min-h-10 text-xs font-semibold"
                   >
                     {size}
                   </button>
@@ -440,20 +525,20 @@ export function QuickAddForm({
                         type="button"
                         onClick={() => adjustChipQty(size, -1)}
                         aria-label={`Decrease ${size}`}
-                        className="w-5 h-5 rounded bg-white/15 flex items-center justify-center hover:bg-white/25"
+                        className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center hover:bg-white/25"
                       >
-                        <Minus className="w-3 h-3" strokeWidth={1.5} />
+                        <Minus className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
                       </button>
-                      <span className="w-4 text-center font-semibold tabular-nums">
+                      <span className="w-5 text-center font-semibold tabular-nums">
                         {qty}
                       </span>
                       <button
                         type="button"
                         onClick={() => adjustChipQty(size, 1)}
                         aria-label={`Increase ${size}`}
-                        className="w-5 h-5 rounded bg-white/15 flex items-center justify-center hover:bg-white/25"
+                        className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center hover:bg-white/25"
                       >
-                        <Plus className="w-3 h-3" strokeWidth={1.5} />
+                        <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
                       </button>
                     </div>
                   )}
@@ -463,37 +548,60 @@ export function QuickAddForm({
           </div>
         </div>
 
-        {/* 5. Pricing */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <TextInput
-            label="Selling price (₹)"
-            value={sellingPrice}
-            onChange={setSellingPrice}
-            inputMode="numeric"
-            isRequired
-            width="100%"
-          />
-          <TextInput
-            label="Compare MRP (₹)"
-            value={mrp}
-            onChange={setMrp}
-            placeholder="899"
-            inputMode="numeric"
-            isOptional
-            width="100%"
-          />
-          <TextInput
-            label="Godown cost (₹ private)"
-            value={costPrice}
-            onChange={setCostPrice}
-            placeholder="Hidden from customers"
-            inputMode="numeric"
-            isOptional
-            width="100%"
-          />
+        {/* 5. Pricing + Margin Preview */}
+        <div className="space-y-2.5 pt-2 border-t border-espresso/12">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <TextInput
+              label="4. Selling price (₹)"
+              value={sellingPrice}
+              onChange={setSellingPrice}
+              inputMode="numeric"
+              isRequired
+              width="100%"
+            />
+            <TextInput
+              label="Compare MRP (₹)"
+              value={mrp}
+              onChange={setMrp}
+              placeholder="899"
+              inputMode="numeric"
+              isOptional
+              width="100%"
+            />
+            <TextInput
+              label="Godown cost (₹ private)"
+              value={costPrice}
+              onChange={setCostPrice}
+              placeholder="Hidden from customers"
+              inputMode="numeric"
+              isOptional
+              width="100%"
+            />
+          </div>
+
+          {(savingsPct !== null || marginPerPiece !== null) && (
+            <div className="flex flex-wrap gap-2 text-xs">
+              {savingsPct !== null && (
+                <span className="px-2.5 py-1 rounded-lg bg-blush text-espresso font-medium tabular-nums">
+                  Customer discount shown: {savingsPct}% off
+                </span>
+              )}
+              {marginPerPiece !== null && (
+                <span
+                  className={`px-2.5 py-1 rounded-lg font-medium tabular-nums ${
+                    marginPerPiece >= 0
+                      ? "bg-sage/15 text-sage"
+                      : "bg-terracotta/15 text-terracotta"
+                  }`}
+                >
+                  Margin/piece: ₹{marginPerPiece.toLocaleString("en-IN")}
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* 6. Color, Tag, Note */}
+        {/* 6. Color & Tag */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <TextInput
             label="Color / shade"
@@ -513,16 +621,40 @@ export function QuickAddForm({
           />
         </div>
 
+        {/* 7. JM Smart Grammar & Photo-Vision Bot */}
+        <AdminBotAssistant
+          fields={{
+            name,
+            fabric,
+            color,
+            badge_label: badgeLabel,
+            description,
+          }}
+          onApplyFields={handleApplyBotFields}
+          images={images}
+          context={{
+            gender,
+            category,
+            selling_price: !isNaN(sellNum) ? sellNum : undefined,
+            sizes: Object.keys(sizeQuantities),
+          }}
+          autoCorrectEnabled={autoCorrectAllowed}
+          onAutoCorrectChange={setAutoCorrectAllowed}
+          undoSnapshot={undoSnapshot}
+          onUndoLastFix={handleUndoBotFix}
+          onRecordAutoFix={setUndoSnapshot}
+        />
+
         <div>
           <label className="block text-xs font-medium text-espresso mb-1.5">
-            Short note
+            Short note / customer description
           </label>
           <textarea
-            rows={2}
+            rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Soft summer cotton, regular fit, fresh factory lot"
-            className="w-full px-3.5 py-2.5 rounded-lg bg-ivory border border-espresso/20 text-sm text-espresso"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-espresso/20 text-sm text-espresso leading-relaxed"
           />
         </div>
 

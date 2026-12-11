@@ -341,6 +341,146 @@ export async function createProductAction(
   return { ok: true, data: { id: productId } };
 }
 
+export interface UpdateProductInput extends CreateProductInput {
+  id: string;
+}
+
+export async function updateProductAction(
+  input: UpdateProductInput
+): Promise<ActionResult> {
+  const { supabase, user, isDemo } = await requireAuthenticatedAdmin();
+  if (isDemo) {
+    return { ok: true, isDemo: true };
+  }
+  if (!supabase || !user) {
+    return { ok: false, error: "Unauthorized. Please log in again." };
+  }
+
+  if (!isUuid(input?.id)) {
+    return { ok: false, error: "Invalid product identifier." };
+  }
+
+  const cleanSku = cleanBoundedText(input.sku, 40)
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, "");
+  const cleanName = cleanBoundedText(input.name, 160);
+  if (!cleanSku || !cleanName) {
+    return { ok: false, error: "SKU code and garment name are required." };
+  }
+
+  if (!VALID_GENDERS.has(input.gender) || !VALID_CATEGORIES.has(input.category)) {
+    return { ok: false, error: "Invalid section or category." };
+  }
+
+  const sellingPrice = parseBoundedInt(input.selling_price, 1, 200000);
+  if (sellingPrice === null) {
+    return { ok: false, error: "Selling price must be between ₹1 and ₹2,00,000." };
+  }
+
+  const mrp =
+    input.mrp === null || input.mrp === undefined
+      ? null
+      : parseBoundedInt(input.mrp, 0, 500000);
+  if (input.mrp !== null && input.mrp !== undefined && mrp === null) {
+    return { ok: false, error: "Compare MRP must be a valid positive number." };
+  }
+
+  const costPrice =
+    input.cost_price === null || input.cost_price === undefined
+      ? null
+      : parseBoundedInt(input.cost_price, 0, 200000);
+  if (input.cost_price !== null && input.cost_price !== undefined && costPrice === null) {
+    return { ok: false, error: "Godown cost must be a valid non-negative number." };
+  }
+
+  const cleanImages = (Array.isArray(input.images) ? input.images : [])
+    .filter((img): img is string => typeof img === "string" && isAllowedStoredImageUrl(img))
+    .slice(0, 4);
+
+  const validVariants = (Array.isArray(input.variants) ? input.variants : [])
+    .slice(0, 20)
+    .map((v) => {
+      const size = cleanBoundedText(v?.size_label, 20);
+      const qty = parseBoundedInt(v?.stock_qty, 0, 10000);
+      return size && qty !== null ? { size_label: size, stock_qty: qty } : null;
+    })
+    .filter((v): v is { size_label: string; stock_qty: number } => v !== null);
+
+  if (validVariants.length === 0) {
+    return { ok: false, error: "Keep at least one size variant with stock >= 0." };
+  }
+
+  const productId = input.id.trim();
+
+  const { error: updateErr } = await supabase
+    .from("products")
+    .update({
+      sku: cleanSku,
+      name: cleanName,
+      gender: input.gender,
+      category: input.category,
+      fabric: cleanBoundedText(input.fabric, 80) || "Pure Cotton",
+      color: cleanBoundedText(input.color, 60) || "Assorted",
+      description: cleanBoundedText(input.description, 1200),
+      selling_price: sellingPrice,
+      mrp,
+      is_published: Boolean(input.is_published),
+      is_featured_3d: Boolean(input.is_featured_3d),
+      badge_label: cleanBoundedText(input.badge_label, 40) || null,
+      images: cleanImages.length > 0 ? cleanImages : [DEFAULT_GARMENT_IMAGE],
+    })
+    .eq("id", productId);
+
+  if (updateErr) {
+    console.error("updateProductAction update error:", updateErr.message);
+    return { ok: false, error: "Could not save product changes." };
+  }
+
+  // Sync sizes cleanly: upsert active sizes, zero out removed sizes
+  const { error: upsertVarErr } = await supabase.from("product_variants").upsert(
+    validVariants.map((v) => ({
+      product_id: productId,
+      size_label: v.size_label,
+      stock_qty: v.stock_qty,
+    })),
+    { onConflict: "product_id,size_label" }
+  );
+
+  if (upsertVarErr) {
+    console.error("updateProductAction variants upsert error:", upsertVarErr.message);
+    return { ok: false, error: "Updated item details, but failed updating sizes." };
+  }
+
+  const keepSizes = new Set(validVariants.map((v) => v.size_label));
+  const { data: existingVars } = await supabase
+    .from("product_variants")
+    .select("id, size_label")
+    .eq("product_id", productId);
+
+  const removedIds = (existingVars ?? [])
+    .filter((row) => !keepSizes.has(row.size_label as string))
+    .map((row) => row.id as string);
+
+  if (removedIds.length > 0) {
+    await supabase.from("product_variants").delete().in("id", removedIds);
+  }
+
+  if (costPrice !== null) {
+    const { error: costErr } = await supabase.from("product_costs").upsert({
+      product_id: productId,
+      cost_price: costPrice,
+    });
+    if (costErr) {
+      console.error("updateProductAction cost upsert error:", costErr.message);
+    }
+  } else {
+    await supabase.from("product_costs").delete().eq("product_id", productId);
+  }
+
+  invalidateInventoryCache();
+  return { ok: true };
+}
+
 export async function updateStoreSettingsAction(settings: {
   announcement_text: string;
   is_announcement_active: boolean;

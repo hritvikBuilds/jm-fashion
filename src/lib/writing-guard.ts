@@ -1,0 +1,318 @@
+export interface WritingIssue {
+  field?: string;
+  type: "spelling" | "grammar" | "punctuation" | "casing";
+  original: string;
+  replacement: string;
+  reason: string;
+}
+
+export interface WritingAnalysis {
+  original: string;
+  corrected: string;
+  changed: boolean;
+  issues: WritingIssue[];
+}
+
+export type CheckedFieldKind =
+  | "name"
+  | "fabric"
+  | "color"
+  | "badge"
+  | "description"
+  | "headline";
+
+const SPELLING_REPLACEMENTS: ReadonlyArray<[RegExp, string, string]> = [
+  [/\b(cottan|coton|cotten|cottn|cottonn)\b/gi, "cotton", "Spelling: cotton"],
+  [/\b(shrit|shrt|shirr?t|shirrt)\b/gi, "shirt", "Spelling: shirt"],
+  [/\b(tshrit|t-shrit|tshrt|t-shrt)\b/gi, "T-shirt", "Spelling: T-shirt"],
+  [/\b(kurtii|kurtee|kurthi|kurty)\b/gi, "kurti", "Spelling: kurti"],
+  [/\b(jens|jeens|jaens|jeanz)\b/gi, "jeans", "Spelling: jeans"],
+  [/\b(trowser|trouserss|trausers)\b/gi, "trouser", "Spelling: trouser"],
+  [/\b(duppata|dupata|dupattaa)\b/gi, "dupatta", "Spelling: dupatta"],
+  [/\b(palazo|plazzo|pallazo|plazo)\b/gi, "palazzo", "Spelling: palazzo"],
+  [/\b(lehanga|lehnga|lahenga)\b/gi, "lehenga", "Spelling: lehenga"],
+  [/\b(linnen|linin|lenen)\b/gi, "linen", "Spelling: linen"],
+  [/\b(denem|denin|denimm)\b/gi, "denim", "Spelling: denim"],
+  [/\b(polyestor|polyster|polyestr)\b/gi, "polyester", "Spelling: polyester"],
+  [/\b(chambrey|chambry)\b/gi, "chambray", "Spelling: chambray"],
+  [/\b(viscouse|viscoss)\b/gi, "viscose", "Spelling: viscose"],
+  [/\b(rayon\s+slubb|rayonn)\b/gi, "rayon", "Spelling: rayon"],
+  [/\b(fabrick|fabrc|febric|fabirk)\b/gi, "fabric", "Spelling: fabric"],
+  [/\b(fasion|fashon|fashin)\b/gi, "fashion", "Spelling: fashion"],
+  [/\b(availble|avaiable|availabe|availabel|avalable)\b/gi, "available", "Spelling: available"],
+  [/\b(afforadble|afordable|affordble|affodable)\b/gi, "affordable", "Spelling: affordable"],
+  [/\b(peice|peices|pice)\b/gi, "piece", "Spelling: piece"],
+  [/\b(coller|colar|collarrr)\b/gi, "collar", "Spelling: collar"],
+  [/\b(sleve|sleev|sleave)\b/gi, "sleeve", "Spelling: sleeve"],
+  [/\b(stiching|stitchng|stich)\b/gi, "stitching", "Spelling: stitching"],
+  [/\b(emboidery|embroidary|embroydery)\b/gi, "embroidery", "Spelling: embroidery"],
+  [/\b(strecth|strech|stretchh|streach)\b/gi, "stretch", "Spelling: stretch"],
+  [/\b(origional|orginal|orignal)\b/gi, "original", "Spelling: original"],
+  [/\b(qualitty|qualty|qulaity|qualtiy)\b/gi, "quality", "Spelling: quality"],
+  [/\b(comfertable|comfrtable|comfortble|comfotable)\b/gi, "comfortable", "Spelling: comfortable"],
+  [/\b(breathble|breatheable|brethable)\b/gi, "breathable", "Spelling: breathable"],
+  [/\b(wholsale|wholesell|wholsell|whole-sale)\b/gi, "wholesale", "Spelling: wholesale"],
+  [/\b(godwon|godaun|godwn)\b/gi, "godown", "Spelling: godown"],
+  [/\b(festiv|festivel|festve)\b/gi, "festive", "Spelling: festive"],
+  [/\b(casul|casuall|casula)\b/gi, "casual", "Spelling: casual"],
+  [/\b(forml|formall)\b/gi, "formal", "Spelling: formal"],
+  [/\b(discunt|discout|disocunt)\b/gi, "discount", "Spelling: discount"],
+  [/\b(diffrent|diferent|differnt)\b/gi, "different", "Spelling: different"],
+  [/\b(specail|spcial|speical)\b/gi, "special", "Spelling: special"],
+  [/\b(bueatiful|beautifull|beutiful)\b/gi, "beautiful", "Spelling: beautiful"],
+  [/\b(colur|clour|coloor)\b/gi, "color", "Spelling: color"],
+  [/\b(materail|matirial|meterial)\b/gi, "material", "Spelling: material"],
+  [/\b(patern|patren|patten)\b/gi, "pattern", "Spelling: pattern"],
+  [/\b(desgin|desgn|deisgn)\b/gi, "design", "Spelling: design"],
+  [/\b(similiar|simlar)\b/gi, "similar", "Spelling: similar"],
+  [/\b(perfectt|prefect|perfct)\b/gi, "perfect", "Spelling: perfect"],
+  [/\b(evryday|everday)\b/gi, "everyday", "Spelling: everyday"],
+  [/\b(sumer|summr)\b/gi, "summer", "Spelling: summer"],
+  [/\b(wintre|wintter)\b/gi, "winter", "Spelling: winter"],
+  [/\b(gurugram|gurugrram|gurugrm|gurgon|gurgaun|gurgaon)\b/gi, "Gurugram", "Capitalization/Spelling: Gurugram"],
+  [/\b(mahavir\s+chwk|mahaveer\s+chwk)\b/gi, "Mahavir Chowk", "Spelling: Mahavir Chowk"],
+  [/\bteh\b/gi, "the", "Spelling: the"],
+  [/\brecieve\b/gi, "receive", "Spelling: receive"],
+  [/\bseperate\b/gi, "separate", "Spelling: separate"],
+  [/\buntill\b/gi, "until", "Spelling: until"],
+  [/\bwich\b/gi, "which", "Spelling: which"],
+  [/\b(becuase|beacuse|becoz)\b/gi, "because", "Spelling: because"],
+  [/\bdefinitly\b/gi, "definitely", "Spelling: definitely"],
+  [/\boccassion\b/gi, "occasion", "Spelling: occasion"],
+  [/\bdont\b/gi, "don't", "Contraction: don't"],
+  [/\bwont\b/gi, "won't", "Contraction: won't"],
+  [/\bdoesnt\b/gi, "doesn't", "Contraction: doesn't"],
+  [/\bisnt\b/gi, "isn't", "Contraction: isn't"],
+  [/\bthats\b/gi, "that's", "Contraction: that's"],
+];
+
+function matchCase(source: string, target: string): string {
+  if (!source) return target;
+  if (/^[A-Z]/.test(target) && target !== "I") return target;
+  if (source === source.toUpperCase() && source.length > 1) {
+    return target.toUpperCase();
+  }
+  if (/^[A-Z]/.test(source)) {
+    return target.charAt(0).toUpperCase() + target.slice(1);
+  }
+  return target;
+}
+
+/**
+ * Monitors spelling, grammar, article usage, repeated words, spacing, and
+ * capitalization for admin shop inputs.
+ */
+export function analyzeAndFixText(
+  rawText: string,
+  kind: CheckedFieldKind = "description",
+  fieldName?: string
+): WritingAnalysis {
+  const original = rawText ?? "";
+  if (!original.trim()) {
+    return { original, corrected: original, changed: false, issues: [] };
+  }
+
+  let next = original;
+  const issues: WritingIssue[] = [];
+
+  // 1. Dictionary spelling corrections
+  for (const [pattern, replacement, reason] of SPELLING_REPLACEMENTS) {
+    next = next.replace(pattern, (matched) => {
+      const cased = matchCase(matched, replacement);
+      if (cased !== matched) {
+        issues.push({
+          field: fieldName,
+          type: "spelling",
+          original: matched,
+          replacement: cased,
+          reason,
+        });
+      }
+      return cased;
+    });
+  }
+
+  // 2. Repeated consecutive words ("very very" -> "very")
+  next = next.replace(/\b([a-zA-Z]{2,})\s+\1\b/gi, (full, word: string) => {
+    issues.push({
+      field: fieldName,
+      type: "grammar",
+      original: full,
+      replacement: word,
+      reason: "Remove repeated word",
+    });
+    return word;
+  });
+
+  // 3. Indefinite article agreement ("a" / "an")
+  next = next.replace(/\b(a|an)\s+([a-zA-Z]{2,})/gi, (full, article: string, nextWord: string) => {
+    const lowerNext = nextWord.toLowerCase();
+    const startsVowelSound =
+      /^[aeiou]/i.test(lowerNext) && !/^(uni|use|one|eu)/i.test(lowerNext);
+    const desired = startsVowelSound ? "an" : "a";
+
+    if (article.toLowerCase() !== desired) {
+      const casedArticle = /^[A-Z]/.test(article)
+        ? desired.charAt(0).toUpperCase() + desired.slice(1)
+        : desired;
+      const replacement = `${casedArticle} ${nextWord}`;
+      issues.push({
+        field: fieldName,
+        type: "grammar",
+        original: full,
+        replacement,
+        reason: `Use "${desired}" before "${nextWord}"`,
+      });
+      return replacement;
+    }
+    return full;
+  });
+
+  // 4. Standalone lowercase pronoun "i" -> "I"
+  if (kind === "description" || kind === "headline") {
+    next = next.replace(/(^|\s)i(\s|[.,!?']|$)/g, (full, lead: string, tail: string) => {
+      issues.push({
+        field: fieldName,
+        type: "grammar",
+        original: "i",
+        replacement: "I",
+        reason: 'Capitalize pronoun "I"',
+      });
+      return `${lead}I${tail}`;
+    });
+  }
+
+  // 5. Collapse extra horizontal spaces and fix space-before-punctuation
+  const trimmedMultiSpace = next
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\s+([,.;!?])/g, "$1")
+    .replace(/([,;])([^\s\d])/g, "$1 $2")
+    .replace(/\.([A-Za-z])/g, ". $1")
+    .trim();
+
+  if (trimmedMultiSpace !== next) {
+    issues.push({
+      field: fieldName,
+      type: "punctuation",
+      original: next.trim(),
+      replacement: trimmedMultiSpace,
+      reason: "Fix spacing & punctuation",
+    });
+    next = trimmedMultiSpace;
+  }
+
+  // 6. Capitalize first character and sentence starts
+  const beforeCasing = next;
+  next = next.replace(/^[a-z]/, (c) => c.toUpperCase());
+  if (kind === "description" || kind === "headline") {
+    next = next.replace(/([.!?]\s+)([a-z])/g, (_m, sep: string, ch: string) => `${sep}${ch.toUpperCase()}`);
+    if (kind === "description" && next.length > 20 && !/[.!?]$/.test(next)) {
+      next = `${next}.`;
+    }
+  }
+
+  if (next !== beforeCasing) {
+    issues.push({
+      field: fieldName,
+      type: "casing",
+      original: beforeCasing,
+      replacement: next,
+      reason: "Sentence capitalization & ending punctuation",
+    });
+  }
+
+  return {
+    original,
+    corrected: next,
+    changed: next !== original,
+    issues,
+  };
+}
+
+const CATEGORY_DISPLAY_SINGULAR: Record<string, string> = {
+  Shirts: "shirt",
+  "T-Shirts": "T-shirt",
+  Jeans: "jeans",
+  "Trousers & Lowers": "trousers",
+  Kurtis: "kurti",
+  Tops: "top",
+  "Suit Sets": "suit set",
+  "Jackets & Winter": "jacket",
+};
+
+/**
+ * Generates clean, customer-ready garment descriptions from an admin prompt
+ * and garment attributes even before a Vision LLM API key is configured.
+ */
+export function buildFallbackDescriptionSuggestions(params: {
+  prompt?: string;
+  name?: string;
+  gender?: string;
+  category?: string;
+  fabric?: string;
+  color?: string;
+  sellingPrice?: number;
+  sizes?: string[];
+}): {
+  headlineSuggestion: string;
+  fabricSuggestion: string;
+  colorSuggestion: string;
+  badgeSuggestion: string;
+  descriptions: Array<{ label: string; text: string }>;
+} {
+  const promptClean = analyzeAndFixText(params.prompt ?? "", "description").corrected;
+  const fabric = analyzeAndFixText(params.fabric || "Pure Cotton", "fabric").corrected;
+  const colorRaw = analyzeAndFixText(params.color || "Assorted", "color").corrected;
+  const hasSpecificColor =
+    colorRaw.trim() !== "" && colorRaw.trim().toLowerCase() !== "assorted";
+  const category = params.category || "Garment";
+  const itemNoun =
+    CATEGORY_DISPLAY_SINGULAR[category] || category.toLowerCase();
+  const priceText =
+    params.sellingPrice && params.sellingPrice > 0
+      ? ` at ₹${params.sellingPrice}`
+      : "";
+  const sizeCount = params.sizes?.length ?? 0;
+  const sizeText =
+    sizeCount === 1
+      ? `Available right now in size ${params.sizes![0]}.`
+      : sizeCount > 1
+      ? `Available right now in sizes ${params.sizes!.join(", ")}.`
+      : "Wholesale-lot limited pieces ready at our rack.";
+
+  const genderLabel =
+    params.gender === "women"
+      ? "women's"
+      : params.gender === "men"
+      ? "men's"
+      : "unisex";
+
+  const colorPhrase = hasSpecificColor ? ` in ${colorRaw.toLowerCase()}` : "";
+  const titleColor = hasSpecificColor ? `${colorRaw} ` : "";
+  const baseName =
+    params.name?.trim() || `${titleColor}${fabric} ${itemNoun}`;
+
+  const promptClause = promptClean ? ` ${promptClean.replace(/\.$/, "")}.` : "";
+
+  return {
+    headlineSuggestion: analyzeAndFixText(baseName, "name").corrected,
+    fabricSuggestion: fabric,
+    colorSuggestion: colorRaw,
+    badgeSuggestion:
+      params.sizes && params.sizes.length <= 2 ? "Limited Sizes" : "Fresh Lot",
+    descriptions: [
+      {
+        label: "Crisp & Clear",
+        text: `Comfortable ${fabric.toLowerCase()} ${genderLabel} ${itemNoun}${colorPhrase}.${promptClause} ${sizeText} Reserve on WhatsApp for Main Mahavir Chowk pickup or local Gurugram delivery.`,
+      },
+      {
+        label: "Value Highlight",
+        text: `Fresh wholesale godown arrival${priceText}.${promptClause} Crafted in breathable ${fabric.toLowerCase()} for daily comfort. ${sizeText}`,
+      },
+      {
+        label: "Warm Storefront",
+        text: `Handpicked ${hasSpecificColor ? `${colorRaw.toLowerCase()} ` : ""}${itemNoun} from our latest Gurugram lot.${promptClause} Easy everyday fit at honest counter rates—tap Reserve before your size sells out.`,
+      },
+    ],
+  };
+}

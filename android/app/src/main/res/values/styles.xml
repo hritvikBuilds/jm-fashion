@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.JMFashionAdmin" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/jm_espresso</item>
+        <item name="android:colorPrimaryDark">@color/jm_espresso</item>
+        <item name="android:colorAccent">@color/jm_caramel</item>
+        <item name="android:windowBackground">@color/jm_ivory</item>
+        <item name="android:statusBarColor">@color/jm_espresso</item>
+        <item name="android:navigationBarColor">@color/jm_ivory</item>
+    </style>
+</resources>
